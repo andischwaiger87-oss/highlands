@@ -118,7 +118,7 @@ function markers(){
  near=null;$('#action').innerHTML='';$('#keys').hidden=false
  $('#spots').innerHTML=spots[s.place].map(([a,b,img,title,id,secret],i)=>{
   let main=objective()?.[0]===id
-  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+title+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker ' + (secret===2?'trace ':'') + (main?'primary':secret&&!seen(id)?'secret':'')+'"><span class="badge">'+icon(done(id)?'check':img)+'</span><small>'+title+'</small></button>'
+  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+title+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker ' + (secret===2?'trace ':'') + (main?'primary':secret&&!seen(id)&&!done(id)?'secret':'')+'"><span class="badge">'+icon(done(id)?'check':img)+'</span><small>'+title+'</small></button>'
  }).join('')
  let friend=s.place==='wood'?'unicorn':s.place==='cave'?'alien':''
  $('#people').innerHTML=friend&&seen(friend)?'<img alt="'+notes[friend][0]+'" src="img/'+friend+'.webp" style="'+(friend==='alien'?'height:25%;left:29%;top:74%':'height:34%;left:22%;top:77%')+'">':''
@@ -214,6 +214,14 @@ function air(t){
    ctx.beginPath();ctx.moveTo(X-L,Y-F);ctx.quadraticCurveTo(X-2,Y-3,X,Y+1);ctx.quadraticCurveTo(X+2,Y-3,X+L,Y-F);ctx.stroke()
   }
  }
+ if(done('heart')&&id!=='house'&&id!=='cave'&&s.day===(s.rainDay||1)){
+  ctx.strokeStyle='#c2e6ff47';ctx.lineWidth=1;ctx.beginPath()
+  for(let i=1;i<=220;i++){
+   let f=(i%7+6)*67,X=w*((i*.618034+t*f*.00017)%1),Y=h*((i*.384+t*f*.001)%1)
+   ctx.moveTo(X,Y);ctx.lineTo(X+1.5,Y+f*.014)
+  }
+  ctx.stroke()
+ }
  if(id==='house'){
   let g=ctx.createRadialGradient(w*.14,h*.57,1,w*.14,h*.57,h*.21)
   g.addColorStop(0,'rgba(255,161,39,'+(.25+.07*Math.sin(t*20)+.1*Math.cos(t*7))+')');g.addColorStop(1,'#ffb03d00')
@@ -273,7 +281,7 @@ function journal(){
   const [name,story]=notes[id]||[puzzles[id][1],puzzles[id][6]]
   return '<div class="entry"><b>'+name+'</b>'+paragraph(story)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
  }).join('')
- panel('journal','Maeves Tagebuch','Das Schweigen des Sees',paragraph(intro)+(o?'<div class="note"><b>'+places[o[2]][0]+'</b><br>'+o[1]+'</div>':'')+buttons(primary('map','Karte öffnen'),act('close','Weiter'))+'<h2>'+s.done.length+' von 13 Rätseln gelöst</h2>'+paragraph(s.visited.length+' von 7 Orten besucht · '+s.seen.length+' von '+Object.keys(notes).length+' Entdeckungen')+entries)
+ panel('journal','Maeves Tagebuch','Das Schweigen des Sees',paragraph(intro)+(o?'<div class="note"><b>'+places[o[2]][0]+'</b><br>'+o[1]+'</div>':'')+buttons(primary('map','Karte öffnen'),act('close','Weiter'))+'<h2>'+s.done.length+' von '+Object.keys(puzzles).length+' Rätseln gelöst</h2>'+paragraph(s.visited.length+' von 7 Orten besucht · '+s.seen.length+' von '+Object.keys(notes).length+' Entdeckungen')+entries)
 }
 function inventory(){
  const list=[...s.seen,...s.done].filter(id=>notes[id]?.[2]||puzzles[id]?.[7])
@@ -315,7 +323,7 @@ function result(id){
  buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):primary('close','Weiter erkunden'),next?act('close','Hier bleiben'):act('map','Karte')))
 }
 function win(id){
- if(!done(id)){s.done.push(id);delete s.boards[id];tick(5);chime();markers();hud()}
+ if(!done(id)){s.done.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
  result(id)
 }
 const woodColors=['#723429','#153d39','#ae8450']
@@ -367,6 +375,8 @@ function wheel(a,i,k=1){
 function startBoard(id){
  let a=[]
  switch(puzzles[id][0]){
+  case 'box':return [0,0,0,0]
+  case 'knight':return [12]
   case 'code':return [0,0,0]
   case 'cross':return [0,0,0,0]
   case 'lights':a=Array(16).fill(1);[0,3,5,6,9,11,14].forEach(i=>toggle(a,i));return a
@@ -413,6 +423,15 @@ function drawBoard(){
    body=grid(4,Object.entries(symbols).map(([v,n])=>tile(v,icon(v)+'<small>'+n+'</small>',a.includes(v))).join(''))+'<div class="inline">'+(a.map(v=>symbols[v]).join(' · ')||'Wähle das erste Zeichen')+'</div>';break
   case 'echo':
    body=primary('listen','Ruf abspielen')+grid(4,[1,2,3,4].map(v=>tile(v,v)).join(''))+'<div class="inline">'+(a.join(' · ')||'Deine Antwort')+'</div>';break
+  case 'knight':
+   body=grid(5,Array.from({length:25},(_,i)=>tile(i,a.includes(i)?a.indexOf(i)+1:jump(a.at(-1),i)?'✧':'·',a.at(-1)===i,'Feld '+(i+1))).join(''),'numbers')+act('undo','Zug zurück')
+   break
+  case 'box':{
+   const clues=['owl','raven','deer','fox']
+   body='<details class="note"><summary>Feldnotizen · '+clues.filter(seen).length+' / 4</summary>'+clues.map((id,i)=>seen(id)?paragraph(notes[id][1]):paragraph(['Feder','Münze','Geweih','Stein'][i]+' fehlt.')).join('')+'</details>'
+   body+=grid(4,a.map((v,i)=>tile(i,v)).join(''))+primary('verify','Prüfen')
+   break
+  }
   case 'code':case 'rings':case 'wheels':
    body=grid(a.length,a.map((v,i)=>tile(i,type==='rings'?'↑→↓←'[v]:v,type!=='code'&&!v)).join(''))+primary('verify','Prüfen');break
   case 'cross':
@@ -424,6 +443,7 @@ function drawBoard(){
  }
  $('#board').innerHTML=body
 }
+function jump(k,i){return Math.abs((i%5-k%5)*(Math.floor(i/5)-Math.floor(k/5)))===2}
 function puzzleAction(cmd){
  let id=opened,p=puzzles[id];if(!p)return
  let type=p[0],a=s.boards[id],v=cmd.slice(5),i=Number(v),message=$('#feedback'),complete=false
@@ -441,13 +461,26 @@ function puzzleAction(cmd){
  }
  sequence++
  if(cmd==='clear'){s.boards[id]=startBoard(id);drawBoard();save();return}
+ if(cmd==='undo'&&type==='knight'){if(a.length>1)a.pop();drawBoard();save();return}
+ if(cmd==='verify'&&type==='box'){
+  if(!['owl','raven','deer','fox'].every(seen))message.textContent='Erst muss ich die vier Fundstücke sammeln.'
+  else if(a.join('')==='5273')win(id)
+  else message.textContent='Die Schatulle bleibt verschlossen.'
+  return
+ }
  if(cmd==='verify'){
   complete=type==='code'?a.join('')===(id==='desk'?'643':'942'):type==='picross'?a.join('')===sky.join(''):type==='latin'?validLatin(a):a.every(n=>n===0)
   if(!complete)message.textContent='Noch stimmt die Anordnung nicht.'
  }else if(cmd.startsWith('move-')){
   tone(type==='echo'?[0,293,349,440,523][i]:280+Math.random()*180,.33)
   switch(type){
-   case 'code':a[i]=(a[i]+1)%10;break
+   case 'knight':
+    if(i===a.at(-1)&&a.length>1)a.pop()
+    else if(!a.includes(i)&&jump(a.at(-1),i))a.push(i)
+    else message.textContent='Wähle ein freies Feld im L-Abstand.'
+    complete=a.length===25
+    break
+   case 'box':case 'code':a[i]=(a[i]+1)%10;break
    case 'rings':a[i]=(a[i]+1)%4;a[(i+1)%3]=(a[(i+1)%3]+1)%4;break
    case 'wheels':wheel(a,i);break
    case 'order':case 'echo':{
