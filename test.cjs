@@ -63,7 +63,29 @@ visit('library');interact('shelf')
 for(let i=0;i<30;i++){command('read-'+i);assert($('#content').innerHTML.includes(titleOf(i)[0]))}
 command('mark-2');assert(study.marks.includes(2));command('draft-2')
 $('#writing').value='Text mit W A S D';$('#writing').oninput();assert.equal(study.drafts[2],'Text mit W A S D')
-inventory();journal();help();menu();map();closePanel()
+inventory()
+assert.equal(s.log.length,s.seen.length+s.done.length)
+const items=s.log.filter(id=>notes[id]?.[2]||puzzles[id]?.[7])
+assert.deepEqual(items.sort(),keepsakes.slice().sort())
+for(const id of items){
+ assert($('#content').innerHTML.includes('item-'+id))
+ command('item-'+id);assert(!$('#content').innerHTML.includes('undefined'));command('bag')
+}
+for(let n=0;n<s.log.length/2;n++){
+ command('page-'+n)
+ for(const id of s.log.slice().reverse().slice(n*2,n*2+2))assert($('#content').innerHTML.includes(notes[id]?.[0]||puzzles[id][1]))
+}
+help();menu();map();closePanel()
+const player=$('#music')
+player.pause=()=>player.paused=true;player.play=()=>{player.paused=false;return Promise.resolve()}
+sourceTrack='test'
+for(let j=0;j<90;j++)musicMix(.05)
+assert(Math.abs(player.volume-.095)<.001)
+journal();for(let j=0;j<90;j++)musicMix(.05)
+assert(Math.abs(player.volume-.095*.43)<.001)
+opened='pool';musicMix(.05);assert(player.paused)
+closePanel();musicMix(.05);assert(!player.paused)
+sourceTrack=null
 assert.equal(s.seen.length,Object.keys(notes).length)
 console.log(s.done.length,'puzzles,',s.visited.length,'places,',s.seen.length,'discoveries')
 `,context)

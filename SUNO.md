@@ -32,4 +32,4 @@ Instrumental dream ambient, rubato around 58 BPM, suspended G major and E minor.
 
 ## Im Spiel
 
-Über das Menü kannst du eine lokale Audiodatei auswählen und in einer Schleife anhören. Das Stück bleibt auf deinem Gerät. Zum Wechseln wähle eine andere Datei. Nach dem Neuladen kannst du es erneut auswählen. Die Umgebungsgeräusche bleiben dezent im Hintergrund.
+Öffne „Menü → Eigene Musik“ und wähle eine oder mehrere Audiodateien. Sie ersetzen die integrierte Instrumentalmusik und laufen nacheinander in einer Schleife. Der Regler steuert nur die Musik. Sie beginnt leise, wird bei geöffneten Büchern und Rätseln weiter abgesenkt und pausiert beim Klangbecken. Die Lautstärke bleibt gespeichert. Die Dateien bleiben auf deinem Gerät und müssen nach dem Neuladen neu ausgewählt werden.

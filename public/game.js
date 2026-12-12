@@ -56,7 +56,7 @@ let audio,master,wind
 function startSound(){
  if(!s.sound||!window.AudioContext)return
  if(audio){if(audio.state==='suspended')audio.resume();return}
- audio=new AudioContext();master=audio.createGain();master.gain.value=.45;master.connect(audio.destination)
+ audio=new AudioContext();master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);beginScore()
  const noise=audio.createBuffer(1,audio.sampleRate*5,audio.sampleRate),a=noise.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
  let source=audio.createBufferSource(),filter=audio.createBiquadFilter(),lfo=audio.createOscillator(),gain=audio.createGain()
@@ -64,7 +64,7 @@ function startSound(){
  lfo.frequency.value=.11;gain.gain.value=300;lfo.connect(gain).connect(filter.frequency)
  source.connect(filter).connect(wind).connect(master);wind.gain.value=.14;source.start();lfo.start()
  setInterval(()=>{
-  if(!s.sound||document.hidden||modal.open||!$('#music').paused)return
+  if(!s.sound||document.hidden||modal.open||sourceTrack)return
   if(s.place==='house'||s.place==='library'){tone(130,.6,.05);return}
   if(Math.random()<.22){duet();return}
   if(['isle','cave','summit'].includes(s.place)){tone(220,3,.05);tone(329.6,2,.03,.3);return}
@@ -84,7 +84,7 @@ function duet(){
  tone(784,1.1,.047,1.48);tone(987.76,1.3,.037,1.91)
 }
 const chime=()=>[392,493.88,587.33,783.99].forEach((f,i)=>tone(f,1.4,.15,i*.135))
-document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;held={}})
+document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;musicMix(0);held={}})
 window.addEventListener('pointerdown',startSound)
 function time(){
  let m=Math.floor(s.min)%1440
@@ -252,17 +252,40 @@ function map(){
  panel('map','','','<div class="chart">'+Object.entries(places).map(([id,[name,img,a,b]])=>'<button class="pin '+(id===s.place?'current':'')+'" style="left:'+pct(a)+';top:'+pct(b)+'" data-do="travel-'+id+'"><span class="round">'+icon(accessible(id)?img:'lock')+'</span><span>'+name+'</span></button>').join('')+'</div><div class="mapfooter"><h2>Loch Aster</h2><span id="travel">Wähle ein Ziel für die Schnellreise.</span></div>','map')
 }
 const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Morgens schreibe ich am Fenster der Bibliothek. Abends lese ich, bis die Kerzen heruntergebrannt sind. Gestern Abend reichte das Wasser bis an die alte Steinmauer. Über dem See zog ein Licht seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Heute Morgen war das Ufer zwanzig Schritte weiter weg. Auf dem trockenen Grund stand ein Stein, den ich noch nie gesehen habe.'
-function journal(){
- const o=objective()
- const entries=[...s.done,...s.seen].reverse().map(id=>{
-  const [name,story]=notes[id]||[puzzles[id][1],puzzles[id][6]]
-  return '<div class="entry"><b>'+name+'</b>'+paragraph(story)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
+const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
+function keepsake(id){
+ if(id==='portrait')return '<img class="miniature" src="img/portrait.webp" alt="">'
+ if(id==='reunion')return '<svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h15v3q0 8-7 8H9q-6 0-6-8ZM18 10q8-1 2 5l-3 1M2 22h18M8 6q-2-2 0-4m4 5q-2-2 0-4"/></svg>'
+ const i=({pool:13,heart:9})[id]??keepsakes.indexOf(id)
+ return '<span class="relic '+id+'" style="background-position:'+i%4*100/3+'% '+Math.floor(i/4)*100/3+'%"></span>'
+}
+// Older saves stored discoveries and solved puzzles separately.
+s.log??=[...s.done,...s.seen]
+function journal(page=0){
+ const o=objective(),log=s.log.slice().reverse(),total=Math.max(1,Math.ceil(log.length/2))
+ const entries=log.slice(page*2,page*2+2).map(id=>{
+  const [name,story,item]=notes[id]||[puzzles[id][1],puzzles[id][6],puzzles[id][7]]
+  return '<div class="record">'+(item?keepsake(id):'')+'<h2>'+name+'</h2>'+paragraph(story)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
  }).join('')
- panel('journal','Maeves Tagebuch','Das Schweigen des Sees',paragraph(intro)+(together()&&!seen('reunion')?'<div class="note">Zwei Lichter warten am Gartentor im Glen.</div>':'')+(o?'<div class="note"><b>'+places[o[2]][0]+'</b><br>'+o[1]+'</div>':'')+buttons(primary('map','Karte öffnen'),act('write','Schreibbuch'),act('close','Weiter'))+'<h2>'+s.done.length+' von '+Object.keys(puzzles).length+' Rätseln gelöst</h2>'+paragraph(s.visited.length+' von 8 Orten besucht · '+s.seen.length+' von '+Object.keys(notes).length+' Entdeckungen')+entries)
+ const lead=tag('Maeves Tagebuch · Tag '+s.day)+'<h1>Das Schweigen des Sees</h1>'+paragraph(intro)+
+  '<div class="seals">'+s.done.length+' / '+Object.keys(puzzles).length+' Rätsel &ensp;·&ensp; '+s.visited.length+' / '+Object.keys(places).length+' Orte &ensp;·&ensp; '+s.seen.length+' / '+Object.keys(notes).length+' Funde</div>'+
+  buttons(act('map',icon('map')+'Karte'),act('write',icon('pen')+'Schreibbuch'))
+ const goal=page?'':(o?'<div class="todo">'+tag(places[o[2]][0])+o[1]+'</div>':'')+(together()&&!seen('reunion')?paragraph('Zwei Lichter warten am Gartentor im Glen.'):'')
+ const pager=total>1?'<div class="pages">'+(page?act('page-'+(page-1),'‹ Neuer'):'<span></span>')+'<span>'+ (page+1)+' / '+total+'</span>'+(page+1<total?act('page-'+(page+1),'Älter ›'):'<span></span>')+'</div>':''
+ panel('journal','','','<section>'+lead+'</section><section>'+goal+tag('Feldnotizen')+(entries||'<div class="record"><h2>Am Ufer</h2>'+paragraph('Zwei Lichter. Warum denke ich immer wieder daran, wie das erste mitten über dem Wasser stehen blieb? Als hätte es auf jemanden gewartet.')+'</div>')+pager+'</section>','diary')
 }
 function inventory(){
- const list=[...s.seen,...s.done].filter(id=>notes[id]?.[2]||puzzles[id]?.[7])
- panel('bag','Meine Funde','Rucksack',list.length?list.map(id=>'<div class="entry">'+act('item-'+id,icon(id==='portrait'?'star':'gem')+(notes[id]?.[2]||puzzles[id][7]))+'</div>').join(''):paragraph('Noch leer. Untersuche Tiere, Pflanzen und die alten Steine, um Erinnerungsstücke zu sammeln.'))
+ const list=s.log.filter(id=>keepsakes.includes(id)).reverse()
+ const cards=list.map(id=>act('item-'+id,keepsake(id)+'<span>'+(notes[id]?.[2]||puzzles[id][7])+'</span>','pocket')).join('')
+ panel('bag','','','<div class="packshot"></div><section>'+tag('Maeves Ausrüstung')+'<h1>Rucksack</h1>'+
+  buttons(act('map',icon('map')+'Karte'),act('journal',icon('book')+'Tagebuch'))+
+  '<div class="divider">Erinnerungsstücke &ensp;·&ensp; '+list.length+' / '+keepsakes.length+'</div>'+
+  '<div class="pockets">'+cards+'<div class="pocket empty" aria-hidden="true"></div>'.repeat(Math.max(0,6-list.length))+'</div>'+
+  (list.length?'':paragraph('In den Taschen ist noch Platz. Sieh dich draußen nach Spuren im Heidekraut um.'))+'</section>','satchel')
+}
+function examine(id){
+ const [title,story,item]=notes[id]||[puzzles[id][1],puzzles[id][6],puzzles[id][7]]
+ panel('item',title,item,'<div class="specimen">'+keepsake(id)+'</div>'+paragraph(story)+buttons(primary('bag','Zurück zum Rucksack'),act('journal','Tagebuch')))
 }
 function menu(){
  panel('menu','Highlands','Das Schweigen des Sees',paragraph(persistent?'Dein Spielstand wird in diesem Browser automatisch gespeichert.':'Speichern ist in diesem Browser nicht verfügbar.')+
@@ -275,7 +298,7 @@ function help(){
 function discover(id){
  if(id==='reunion'&&!together())return
  let [title,story,item]=notes[id]
- if(!seen(id)){s.seen.push(id);if(['alien','unicorn','portrait','reunion'].includes(id))duet();else chime();tick(2);markers()}
+ if(!seen(id)){s.seen.push(id);s.log.push(id);if(['alien','unicorn','portrait','reunion'].includes(id))duet();else chime();tick(2);markers()}
  let encounter=['alien','unicorn'].includes(id)
  if(encounter&&together()&&!seen('reunion'))story+=' Auf dem Weg nach Hause sehe ich ein silbernes und ein türkises Licht. Beide bleiben vor meinem Gartentor stehen.'
  if(id==='reunion'&&seen('portrait'))story+=' Jetzt weiß ich, weshalb das Bild in meinem Cottage hing.'
@@ -308,7 +331,7 @@ function result(id){
  buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):primary('close','Weiter erkunden'),next?act('close','Hier bleiben'):act('map','Karte')))
 }
 function win(id){
- if(!done(id)){s.done.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
+ if(!done(id)){s.done.push(id);s.log.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
  result(id)
 }
 const woodColors=['#723429','#153d39','#ae8450']
@@ -333,7 +356,8 @@ function command(cmd){
   return scene(val)
  }
  if(studyAction(cmd))return
- if(key==='item')return notes[val]?discover(val):result(val)
+ if(key==='item')return examine(val)
+ if(key==='page')return journal(+val)
  if(key==='toggle'){s.visible[val]=!s.visible[val];return edit(true)}
  if(key==='chair'||key==='rug'){s[key]=(s[key]+1)%3;s.visible[key==='chair'?0:4]=1;return edit(true)}
  if(key==='finish'){edit(false);toast('Einrichtung gespeichert');return}
@@ -343,7 +367,7 @@ function command(cmd){
  }
  if(key==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Vollbild ist hier nicht verfügbar.'));return}
  if(key==='reset')return panel('reset','Neues Spiel','Von vorn beginnen?',paragraph('Dabei gehen der bisherige Spielstand und die Einrichtung verloren.')+buttons(act('menu','Abbrechen'),act('restart','Spielstand löschen')))
- if(key==='restart'){s=fresh();$('#music').muted=false;if(master)master.gain.value=.45;return scene('glen',true)}
+ if(key==='restart'){s=fresh();s.log=[];$('#music').muted=false;if(master)master.gain.value=.45;return scene('glen',true)}
  if(key==='rest'){s.day++;s.min=480;tick(0);closePanel();toast('Ein neuer Tag im Glen');return}
  if(key==='picture')return discover('portrait')
  if(key==='close')return closePanel()
