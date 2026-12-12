@@ -3,11 +3,11 @@ const nodes={}
 const node=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(){}})
 let data
 const context=vm.createContext({console,assert,window:{addEventListener(){}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(){}},localStorage:{getItem(){return data},setItem(k,v){data=v}},Image:class{},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(){}})
-for(const f of ['story','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+for(const f of ['story','atmosphere','movement','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 vm.runInContext(`
 function solve(id,moves,verify=false){
  closePanel();let spot=spots[s.place].findIndex(row=>row[4]===id);assert(spot>=0,id);approach(spot)
- for(let i=0;i<80&&target;i++)frame(previous+40)
+ for(let i=0;i<175&&target;i++)frame(previous+40)
  assert.equal(opened,id,id)
  for(let m of moves)command('move-'+m)
  if(verify)command('verify')
@@ -16,6 +16,12 @@ function solve(id,moves,verify=false){
 }
 function visit(id){command('travel-'+id);assert.equal(s.place,id)}
 assert($('#spots').innerHTML.includes('Runenstein'))
+for(const [i,keys] of ['w','wd','d','sd','s','sa','a','wa'].entries()){
+ x=50;y=84;stopMotion(true);held=Object.fromEntries([...keys].map(k=>[k,true]))
+ for(let j=0;j<12;j++)frame(previous+30)
+ assert.equal(gait.heading,i,'heading '+keys)
+}
+held={};scene('glen',true)
 frame(500);map();command('travel-summit');assert.equal(s.place,'glen')
 visit('shore');interact('bridge');assert.equal(opened,'locked');visit('glen')
 solve('dawn',orders.dawn)
@@ -31,7 +37,7 @@ visit('shore');solve('boat',[0,2,4,2,0,2]);visit('isle')
 solve('tower',latin.flat().flatMap((n,i)=>Array(n).fill(i)),true)
 solve('dial',[0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],true)
 solve('arch',orders.arch)
-visit('cave');interact('alien');assert(seen('alien'));solve('pool',echo.slice().reverse())
+visit('cave');interact('alien');assert(seen('alien'));visit('glen');assert($('#people').innerHTML.includes('Pip'));interact('reunion');assert(seen('reunion'));visit('cave');solve('pool',echo.slice().reverse())
 solve('door',[0,0,1,1,1,1,2,3,3,3,4,4,4],true)
 visit('summit');solve('sky',[0,4,6,8,10,11,12,13,14,16,18,20,24],true)
 solve('heart',orders.heart)

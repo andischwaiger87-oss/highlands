@@ -15,12 +15,12 @@ Git-Repository `andischwaiger87-oss/highlands`, Produktionsbranch `main`, Framew
 ## Steuerung
 
 - Ziele anklicken oder antippen, um hinzulaufen und sie zu untersuchen.
-- WASD oder Pfeiltasten bewegen Maeve. E wählt ein nahes Ziel aus.
+- WASD oder Pfeiltasten bewegen Maeve in acht Richtungen. Halte die Umschalttaste zum Beschleunigen. E wählt ein nahes Ziel aus.
 - M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster oder öffnet das Menü.
 - Im Cottage kannst du Möbel auswählen und verschieben. Fortschritt und Einrichtung werden automatisch gespeichert.
 
 ## Umfang und Tests
 
-Die Welt besteht aus sieben begehbaren 2,5D-Szenen mit 15 Rätseln, 17 Entdeckungen, zeitweise sichtbaren Spuren und zwei verborgenen Helfern. Nach dem Finale bleibt die Welt zugänglich. Die optionale Einrichtung, besuchte Orte, Funde und laufende Rätsel werden im lokalen Browser gespeichert.
+Die Welt besteht aus sieben begehbaren 2,5D-Szenen mit 15 Rätseln, 18 Entdeckungen, zeitweise sichtbaren Spuren und zwei verborgenen Helfern. Nach dem Finale bleibt die Welt zugänglich. Die optionale Einrichtung, besuchte Orte, Funde und laufende Rätsel werden im lokalen Browser gespeichert.
 
 `node test.cjs` prüft die Spiellogik einschließlich der Rätsellösungen und Gebietssperren mit einem simulierten DOM. Achtung, die Testdatei enthält Spoiler.

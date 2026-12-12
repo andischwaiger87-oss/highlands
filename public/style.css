@@ -15,8 +15,6 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 #hero:before,.furn:before{content:'';position:absolute;left:8%;width:82%;height:8%;bottom:-2%;background:radial-gradient(ellipse,#100a07b8,transparent 67%)}
 #hero:before{transform:skewX(-35deg);left:-9%;width:100%}
 #figure{position:absolute;inset:0;background:url(img/maeve.webp) center/100% 100% no-repeat;transform-origin:50% bottom}
-#hero.walk #figure{left:-7.35%;width:114.7%;background:url(img/walk.webp) 0 center/400% 100% no-repeat}
-#hero.left #figure{transform:scaleX(-1)}
 #destination{opacity:0;width:44px;height:16px;border:2px solid var(--gold);border-radius:100%;box-shadow:0 0 10px #f4cb76;pointer-events:none}
 #destination.go{animation:target .7s ease-out}
 @keyframes target{from{opacity:1;scale:.6}to{opacity:0;scale:1.6}}
@@ -160,3 +158,9 @@ b{color:var(--gold)}
 .marker small{max-width:170px}
 @media(max-width:600px){#place{max-width:65vw}.crest{flex-shrink:0}#location{font-size:20px}.marker small{display:none}.eyebrow{letter-spacing:.08em}#bottom .round{width:39px;height:39px}#bottom svg{width:20px;height:20px}}
 
+#hero:not(.moving) #figure{animation:breathe 4.6s ease-in-out infinite}
+@keyframes breathe{50%{translate:0 -.35%}}
+#hero.moving:before{animation:contact .41s ease-in-out infinite}
+@keyframes contact{50%{opacity:.68;scale:.92}}
+#people img[alt^="Pip"]{animation:appear .9s,hovering 3.2s ease-in-out infinite}
+@keyframes hovering{50%{translate:0 -4%}}

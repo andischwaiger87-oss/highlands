@@ -1,0 +1,185 @@
+// Ambient effects use a perspective plane for the lake, ballistic spray and embers,
+// and separate wind fields for the drifting layers of mist.
+const {sin,cos,PI}=Math
+const TAU=2*PI
+const phase=(n)=>n-Math.floor(n)
+const hash=i=>phase(sin(i*12.23)*972.49)
+const weatherPoints=Array.from({length:500},(_,i)=>[hash(i+1),hash(i+527),hash(i+1081)])
+const lakeZones={
+ glen:[.43,.57,.45,.75,.661],
+ shore:[.476,.647,.345,.626,.597],
+ isle:[.521,.602,.56,.73,.695],
+ cave:[.69,.815,.07,.45,.218]
+}
+function ringlets(t,id){
+ const [top,bottom,left,right,sun]=lakeZones[id]
+ ctx.save()
+ ctx.beginPath();ctx.moveTo(w*left,h*top);ctx.lineTo(w*right,h*top);ctx.lineTo(w*(right-.05),h*bottom)
+ ctx.lineTo(w*(left+.095),h*bottom);ctx.closePath();ctx.clip()
+ ctx.lineWidth=Math.max(.65,h/950)
+ // Wavelets grow towards the viewer. Glitter follows the angle of the sun.
+ for(let i=0;i<350;i++){
+  const [a,b,c]=weatherPoints[i]
+  let z=phase(b+t*(.029+.035*c)),u=left+(right-left)*a
+  const X=w*(u+.004*sin(t*1.6+c*44)),Y=h*(top+(bottom-top)*z*z)
+  let k=(.3+z)*(.35+c),glint=Math.exp(-Math.pow((sun-u)/(.016+.024*z),2))
+  let p=.5+.5*cos(t*(2+3*c)+18*a+42*z)
+  ctx.strokeStyle=i%4===0?'#344750':id==='cave'?'#86f9ff':'#fff6d8'
+  ctx.globalAlpha=sin(z*PI)*p*(.17+.77*glint)
+  ctx.beginPath();ctx.moveTo(X-w*.009*k,Y);ctx.quadraticCurveTo(X,Y-1.6*k,X+w*.009*k,Y);ctx.stroke()
+ }
+ for(let i=0;i<5;i++){
+  const age=phase(t*.22+i*.247)
+  ctx.strokeStyle='#eeffff';ctx.globalAlpha=.5*(1-age)
+  ctx.beginPath();ctx.ellipse(w*(left+(right-left)*(.28+i*.106)),h*(top+(bottom-top)*(.41+.19*sin(i*7))),age*h*.046,age*h*.008,0,0,TAU);ctx.stroke()
+ }
+ ctx.restore()
+}
+function glow(X,Y,rx,ry,col,opacity){
+ ctx.save();ctx.translate(X,Y);ctx.scale(rx,ry)
+ const g=ctx.createRadialGradient(0,0,0,0,0,1)
+ g.addColorStop(0,col);g.addColorStop(1,col+'00')
+ ctx.globalAlpha=clamp(opacity,0,1);ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2)
+ ctx.restore()
+}
+function mist(t,id){
+ let line={glen:.354,shore:.41,wood:.52,isle:.45,cave:.69,summit:.395}[id]
+ let center=id==='cave'?.24:id==='wood'?.44:.565
+ for(let i=1;i<=29;i++){
+  let [a,b,c]=weatherPoints[i]
+  let age=phase(t*.022+a)
+  const X=w*(center+(age-.5)*.51),Y=h*(line+.08*(b-.5)+.011*sin(t*.4+i))
+  glow(X,Y,w*(.047+.12*c),h*(.015+.025*b),id==='cave'?'#78dfe7':id==='summit'?'#89b9e4':'#fffdf7',(.06+.13*c)*sin(PI*age))
+ }
+}
+function plume(t){
+ for(let i=1;i<=25;i++){
+  let age=phase(t*.24+i*.04),swirl=.008*age*sin(t*1.6+age*7+i*.26)
+  glow(w*(.148+.066*age*age+swirl),h*(.28-.185*age),w*(.006+.026*age),h*(.016+.039*age),'#e9edf1',.21*(1-age))
+ }
+}
+function falls(t,id){
+ const cave=id==='cave'
+ const x0=cave?.09:.795,top=cave?0:.105,drop=cave?.70:.355
+ ctx.save();ctx.strokeStyle=cave?'#9aefff':'#ffffff'
+ for(let i=0;i<132;i++){
+  const [a,b,c]=weatherPoints[i],p=phase(b+t*(.78+.38*c)),q=p*p
+  const X=w*(x0+(a-.5)*(cave?.12:.051)-.045*q),Y=h*(top+drop*q)
+  ctx.lineWidth=.5+c*1.3;ctx.globalAlpha=.26*sin(PI*p)
+  ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X-.003*w*q,Y+h*.032*p);ctx.stroke()
+  const u=phase(t*1.2+b),sprayX=w*(x0-.045+(a-.5)*.11*u),sprayY=h*(top+drop-.17*u*(1-u)*c)
+  ctx.globalAlpha=.4*(1-u);ctx.fillStyle='#ddfaff';ctx.fillRect(sprayX,sprayY,1.3,1.3)
+ }
+ ctx.restore()
+ glow((x0-.045)*w,h*(top+drop),.076*w,.082*h,'#dafaff',.24+.085*sin(t*4))
+}
+function ember(t){
+ ctx.save();ctx.globalCompositeOperation='lighter'
+ for(let i=0;i<50;i++){
+  const [a,b,c]=weatherPoints[i],age=phase(t*(.37+c*.55)+b)
+  const X=(.141+.085*(a-.5)+sin(t*3+i)*.008*age)*w,Y=(.614-age*.158*c)*h
+  ctx.fillStyle=i%2?'#f88643':'#ffb545';ctx.globalAlpha=.9*(1-age)
+  ctx.fillRect(X,Y,1.7,2+3*c)
+ }
+ for(let i=1;i<13;i++){
+  let a=.45+.3*sin(t*(4+i*.4)+i)
+  glow(w*(.102+i*.006),h*(.614-.034*a),w*.009,h*(.018+.042*a),'#ff7210',a*.54)
+ }
+ ctx.restore()
+}
+function wings(t,id){
+ const sky=id!=='wood'
+ for(let i=1;i<=(sky?7:4);i++){
+  const speed=.034+i*.0001,beat=t*(sky?5.8:19)+i,side=sin(beat),L=(3.5+i*.86)*h/870
+  const X=sky?w*(phase(t*speed+.2)-.08)+i*w*.023:w*(.33+.21*sin(.44*t+i)+.046*sin(t*1.1))
+  const Y=sky?h*(.155+.033*sin(t*.63+i*.32)+.009*Math.abs(4-i)):h*(.67+.1*sin(t*.75+i)+.024*sin(t*2.9+i))
+  ctx.save();ctx.translate(X,Y);ctx.rotate(.2*cos(t+i))
+  ctx.fillStyle=sky?'#161e24d9':i%2?'#fbe3ad':'#cd9458'
+  for(let sign of [-1,1]){
+   ctx.save();ctx.scale(sign,1);ctx.beginPath()
+   ctx.moveTo(-1,0)
+   if(sky){
+    ctx.quadraticCurveTo(L*.35,-L*(.33+.52*side),L*1.16,-L*.86*side)
+    ctx.quadraticCurveTo(L*.53,-L*(.09+.39*side),0,L*.19)
+   }else{
+    ctx.scale(.57+.41*side,1)
+    ctx.bezierCurveTo(L,-L*1.5,L*1.8,L*.32,0,L*.23)
+    ctx.bezierCurveTo(L*1.7,L*.3,L*.34,L*1.6,0,0)
+   }
+   ctx.fill();ctx.restore()
+  }
+  ctx.restore()
+ }
+}
+function drift(t,id){
+ for(let i=0;i<(id==='wood'?30:14);i++){
+  const [a,b,c]=weatherPoints[i],age=phase(t*(.046+.056*c)+b)
+  let X=w*(a-.22+.52*age+.073*sin(t*.83+i)),Y=h*(-.03+1.14*age+.025*cos(t*2+i))
+  if(id!=='wood'&&X>w*.33&&Y<h*.62)continue
+  let l=h*(.003+.006*c)
+  ctx.save();ctx.translate(X,Y);ctx.rotate(t*(1+c)+i)
+  ctx.fillStyle=i%3?'#dda754':'#9e5729';ctx.globalAlpha=.45+.45*c
+  ctx.beginPath();ctx.ellipse(0,0,l,l*(.1+.36*Math.abs(sin(4*t+i))),0,0,TAU);ctx.fill();ctx.restore()
+ }
+}
+function northernLights(t,id){
+ if(id==='summit'){
+  ctx.save();ctx.globalCompositeOperation='screen'
+  for(let i=0;i<100;i++){
+   let u=i*.008+.035,v=.18+.047*sin(u*13+t*.81)+.024*sin(u*27+t*.67),height=.17+.069*cos(8*u+t)
+   glow(u*w,(v-height*.5)*h,w*.019,h*height,'#35ffc0',.095*(1+sin(u*18+t)))
+  }
+  ctx.restore()
+  glow(w*.492,h*.57,h*.154,h*.19,'#99f4ff',.20+.13*sin(t*2.8))
+ }
+ for(let i=0;i<65;i++){
+  const [a,b,c]=weatherPoints[i],pulse=sin(t*(1+c*2)+28*b)
+  if(pulse>.57)glow(w*a,h*b*.254,3+c*2,3+c*2,'#deefff',pulse-.45)
+ }
+ const v=phase(t/14)
+ if(v<.13){
+  let X=w*(.6-.28*v/.13),Y=h*(.06+.19*v/.13)
+  ctx.save();ctx.strokeStyle='#b9fffd';ctx.globalAlpha=sin(PI*v/.13);ctx.beginPath()
+  ctx.moveTo(X,Y);ctx.lineTo(X+w*.048,Y-h*.032);ctx.stroke();ctx.restore()
+ }
+}
+function sunbeams(t,id){
+ const [u,v]=id==='glen'?[.921,.208]:id==='wood'?[.332,.079]:[.684,.106]
+ ctx.save();ctx.globalCompositeOperation='screen'
+ let intensity=.11+.06*sin(t*.73)
+ glow(w*u,v*h,h*.21,h*.21,'#ffd174',intensity*1.5)
+ for(let i=0;i<6;i++){
+  const [a,b,c]=weatherPoints[i],X=u*w,Y=v*h
+  let beam=ctx.createLinearGradient(X,Y,X,h*.82)
+  beam.addColorStop(0,'#ffecb5');beam.addColorStop(1,'#ffecb500')
+  ctx.globalAlpha=intensity*(.28+.58*b);ctx.fillStyle=beam
+  let end=X+w*((id==='wood'?.08:-.36)+a*.35+.032*sin(t*.39+i))
+  ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(end,h*.86);ctx.lineTo(end+w*(.022+.067*c),h*.86);ctx.fill()
+ }
+ ctx.restore()
+}
+// Two lights cross paths, wait for each other, then leave together.
+function companions(t,id){
+ let period=(seen('unicorn')||seen('alien'))?32:47
+ let age=phase((t+4)/period)*period
+ if(age>13||id==='house')return
+ let p=age/13,k=sin(PI*p),spread=.16*Math.pow(1-p,3)+.016
+ let u=.355+p*.33,v=(id==='wood'||id==='cave'?.535:.3)+.046*sin(8*p)
+ for(let j of [-1,1]){
+  const X=(u+j*spread*cos(age*1.65))*w,Y=(v+j*.019*sin(age*1.65))*h
+  let col=j>0?'#61fff7':'#fff0bf'
+  glow(X,Y,26,26,col,k*.56);glow(X,Y,6,6,col,k)
+  ctx.fillStyle=col;ctx.globalAlpha=k;ctx.beginPath();ctx.arc(X,Y,2,0,TAU);ctx.fill();ctx.globalAlpha=1
+ }
+}
+function animateScene(t,id){
+ if(lakeZones[id])ringlets(t,id)
+ if(id==='house'){ember(t);return}
+ mist(t,id)
+ if(id==='glen')plume(t)
+ if(['wood','glen','shore'].includes(id)){sunbeams(t,id);drift(t,id);wings(t,id)}
+ if(id==='wood'||id==='cave')falls(t,id)
+ if(id==='isle'||id==='summit')northernLights(t,id)
+ companions(t,id)
+}
+
