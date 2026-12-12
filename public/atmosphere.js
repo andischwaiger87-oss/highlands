@@ -173,6 +173,16 @@ function companions(t,id){
  }
 }
 function animateScene(t,id){
+ if(id==='library'){
+  for(const [u,v] of [[.145,.59],[.448,.43],[.466,.477],[.478,.485],[.81,.15]]){
+   glow(w*u,h*v,h*.053,h*.086,'#ffb033',.29+.12*sin(14*t+u*50)+.04*cos(27*t))
+  }
+  for(let i=0;i<11;i++){
+   let age=phase(t*.48+i*.09)
+   glow(w*(.68+age*.012*sin(6*age-t*1.3)),h*(.525-age*.11),w*.008,h*.019,'#f3eddf',.14*(1-age))
+  }
+  return
+ }
  if(lakeZones[id])ringlets(t,id)
  if(id==='house'){ember(t);return}
  mist(t,id)
@@ -182,4 +192,3 @@ function animateScene(t,id){
  if(id==='isle'||id==='summit')northernLights(t,id)
  companions(t,id)
 }
-

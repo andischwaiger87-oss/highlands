@@ -14,7 +14,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 #hero{aspect-ratio:.654;will-change:transform;filter:drop-shadow(1px 2px 2px #190e103d)}
 #hero:before,.furn:before{content:'';position:absolute;left:8%;width:82%;height:8%;bottom:-2%;background:radial-gradient(ellipse,#100a07b8,transparent 67%)}
 #hero:before{transform:skewX(-35deg);left:-9%;width:100%}
-#figure{position:absolute;inset:0;background:url(img/maeve.webp) center/100% 100% no-repeat;transform-origin:50% bottom}
+#figure{position:absolute;inset:0 auto 0 50%;width:115%;height:100%;margin-left:-57.5%;background:url(img/maeve.webp) center/auto 100% no-repeat;transform-origin:50% bottom}
 #destination{opacity:0;width:44px;height:16px;border:2px solid var(--gold);border-radius:100%;box-shadow:0 0 10px #f4cb76;pointer-events:none}
 #destination.go{animation:target .7s ease-out}
 @keyframes target{from{opacity:1;scale:.6}to{opacity:0;scale:1.6}}
@@ -164,3 +164,21 @@ b{color:var(--gold)}
 @keyframes contact{50%{opacity:.68;scale:.92}}
 #people img[alt^="Pip"]{animation:appear .9s,hovering 3.2s ease-in-out infinite}
 @keyframes hovering{50%{translate:0 -4%}}
+
+#modal.wide{max-width:min(94vw,820px)}
+#modal.reader{max-width:min(94vw,700px)}
+.volumes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}
+.volume{display:flex;align-items:center;text-align:left;gap:15px;border:1px solid #d5b87944;background:#161c1d77;border-radius:7px;padding:12px}
+.volume:hover{border-color:var(--gold)}
+.volume strong{font:normal 20px/1.1 Georgia,serif}
+.volume small{display:block;color:#cebd9c;margin-top:8px}
+.binding{flex:0 0 56px;height:76px;background:linear-gradient(90deg,#09090877,#ffffff11 6%,#0004 10%,transparent 12%),var(--cover);border-radius:3px 6px 6px 3px;box-shadow:2px 3px 5px #0006;display:grid;place-items:center;outline:1px solid #ffdc8466;outline-offset:-6px;color:var(--gold)}
+article{font:clamp(18px,2.1vw,22px)/1.55 Georgia,serif;user-select:text;margin:24px 0}
+article p{color:#fff3dc}
+#writing{display:block;width:100%;height:min(38vh,350px);padding:16px;background:#ffedc9;color:#242827;border:0;border-radius:6px;resize:vertical;font:19px/1.5 Georgia;user-select:text}
+#writing::placeholder{color:#655b4c}
+.fine{font-size:13px;margin:14px 0 0;color:#d9c6a9}
+#song{max-width:100%;margin-bottom:14px}
+#track{overflow-wrap:anywhere}
+input{accent-color:var(--gold)}
+@media(max-width:620px){.volumes{grid-template-columns:1fr}.volume{padding:9px}.binding{height:61px;flex-basis:45px}.volume strong{font-size:18px}}

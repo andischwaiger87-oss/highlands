@@ -7,19 +7,52 @@ function stopMotion(reset=false){
  if(reset){gait.heading=0;gait.angle=0;gait.phase=0}
  pose(false)
 }
+// Normalize even after arbitrarily many left turns. The % operator alone
+// returns negative remainders in JavaScript.
+function direction(angle){
+ if(!Number.isFinite(angle))return 0
+ return ((Math.round(angle*4/PI)%8)+8)%8
+}
+const poses={}
+let lastDraw='',requested=null
+function preloadPoses(){
+ for(const name of ['maeve',...sheets,'idle']){
+  const img=new Image()
+  poses[name]=img
+  img.onload=()=>{
+   if(requested?.name===name)paint(requested)
+   else if(!lastDraw&&name==='maeve')paint({name,index:0,left:false})
+  }
+  img.src='img/'+name+'.webp'
+ }
+}
+function paint({name,index,left}){
+ const img=poses[name]
+ if(!img?.naturalWidth||!img.complete)return
+ const token=name+':'+index+':'+left
+ if(lastDraw===token)return
+ const c=figure.getContext('2d')
+ const sw=img.naturalWidth/(name==='maeve'?1:4),sh=img.naturalHeight
+ const dw=sw*1000/sh
+ // Paint only decoded, complete frames. Never remove the previous frame
+ // while fetching another direction or loading the idle sheet.
+ c.save()
+ c.clearRect(0,0,figure.width,figure.height)
+ c.translate(figure.width/2,0)
+ if(left)c.scale(-1,1)
+ c.drawImage(img,sw*index,0,sw,sh,-dw/2,0,dw,1000)
+ c.restore()
+ figure.style.backgroundImage='none'
+ lastDraw=token
+}
 function pose(moving){
- if(!moving&&gait.lastIdle===gait.heading)return
- gait.lastIdle=moving?-1:gait.heading
- const n=gait.heading,view=Math.min(n,8-n)
- let name=moving?sheets[view]:view===0?'maeve':'idle'
- const wide=name==='walk',single=name==='maeve'
- let index=moving?Math.floor(gait.phase)%4:view-1
- const width=single?100:wide?114.68:86.23
- figure.style.width=width+'%';figure.style.left=(100-width)/2+'%'
- figure.style.backgroundImage='url(img/'+name+'.webp)'
- figure.style.backgroundSize=single?'100% 100%':'400% 100%'
- figure.style.backgroundPosition=single?'center':(index*100/3)+'% center'
- figure.style.transform=n>4?'scaleX(-1)':'none'
+ let n=gait.heading
+ if(!Number.isInteger(n)||n<0||n>7)n=gait.heading=0
+ const view=Math.min(n,8-n)
+ const name=moving?sheets[view]:view===0?'maeve':'idle'
+ const index=moving?Math.floor(gait.phase)%4:Math.max(0,view-1)
+ requested={name,index,left:n>4}
+ paint(requested)
  hero.style.marginTop=moving?(-.008*Math.pow(sin(gait.phase*PI/2),2)*hero.offsetHeight)+'px':'0'
  hero.dataset.heading=String(n)
  hero.classList.toggle('moving',moving)
@@ -38,7 +71,7 @@ function walkFrame(dt){
  if(dx||dy)target=null
  if(target){dx=target.a-x;dy=target.b-y}
  let length=Math.hypot(dx,dy)
- const speed=(s.place==='house'?28:22+(y-floor())*.38)*(held.shift?1.38:1)
+ const speed=((s.place==='house'||s.place==='library')?28:22+(y-floor())*.38)*(held.shift?1.38:1)
  let desired=target?Math.min(speed,Math.sqrt(length*510)):speed
  const gain=1-Math.exp(-dt*(length?14:23))
  if(length){dx/=length;dy/=length}
@@ -56,18 +89,18 @@ function walkFrame(dt){
  const distance=Math.hypot(x-ox,y-oy)
  if(distance<.0005||!dt){
   if(!length)gait.vx=gait.vy=0
-  if(length&&distance<.0001)gait.heading=(Math.round(Math.atan2(dx,-dy)*4/PI)+8)%8
+  if(length&&distance<.0001)gait.heading=direction(Math.atan2(dx,-dy))
   pose(false)
   return false
  }
  const angle=Math.atan2(x-ox,oy-y)
  const delta=Math.atan2(sin(angle-gait.angle),cos(angle-gait.angle))
  gait.angle+=clamp(delta,-16*dt,16*dt)
- gait.heading=(Math.round(gait.angle*4/PI)+8)%8
+ gait.angle=Math.atan2(sin(gait.angle),cos(gait.angle))
+ gait.heading=direction(gait.angle)
  let last=gait.phase
  gait.phase+=distance/Math.max(3.2,speed/(held.shift?6.6:4.85))
  if(Math.floor(gait.phase/2)!==Math.floor(last/2))stepSound()
  pose(true)
  return true
 }
-

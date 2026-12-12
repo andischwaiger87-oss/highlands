@@ -1,9 +1,9 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
 const nodes={}
-const node=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(){}})
+const node=()=>({style:{},dataset:{},focus(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(){}})
 let data
-const context=vm.createContext({console,assert,window:{addEventListener(){}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(){}},localStorage:{getItem(){return data},setItem(k,v){data=v}},Image:class{},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(){}})
-for(const f of ['story','atmosphere','movement','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+const context=vm.createContext({console,assert,window:{addEventListener(){}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(){}},localStorage:{getItem(){return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(){}})
+for(const f of ['story','books','reading','atmosphere','movement','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 vm.runInContext(`
 function solve(id,moves,verify=false){
  closePanel();let spot=spots[s.place].findIndex(row=>row[4]===id);assert(spot>=0,id);approach(spot)
@@ -22,6 +22,16 @@ for(const [i,keys] of ['w','wd','d','sd','s','sa','a','wa'].entries()){
  assert.equal(gait.heading,i,'heading '+keys)
 }
 held={};scene('glen',true)
+for(let turn=-50;turn<=50;turn++){
+ for(let dir=0;dir<8;dir++){
+  let theta=(turn*8+dir)*PI/4
+  gait.heading=direction(theta)
+  assert.equal(gait.heading,dir)
+  for(const moving of [false,true]){pose(moving);assert(poses[requested.name]);assert(requested.index>=0&&requested.index<4)}
+ }
+}
+let before=lastDraw;poses.walk.complete=false;gait.heading=2;pose(true);assert.equal(lastDraw,before);poses.walk.complete=true
+stopMotion(true)
 frame(500);map();command('travel-summit');assert.equal(s.place,'glen')
 visit('shore');interact('bridge');assert.equal(opened,'locked');visit('glen')
 solve('dawn',orders.dawn)
@@ -49,6 +59,10 @@ for(const id of ['owl','raven','deer','fox'])discover(id)
 solve('box',[5,2,7,3].flatMap((n,i)=>Array(n).fill(i)),true)
 assert.equal(s.done.length,Object.keys(puzzles).length)
 for(let key of Object.keys(notes))discover(key)
+visit('library');interact('shelf')
+for(let i=0;i<30;i++){command('read-'+i);assert($('#content').innerHTML.includes(titleOf(i)[0]))}
+command('mark-2');assert(study.marks.includes(2));command('draft-2')
+$('#writing').value='Text mit W A S D';$('#writing').oninput();assert.equal(study.drafts[2],'Text mit W A S D')
 inventory();journal();help();menu();map();closePanel()
 assert.equal(s.seen.length,Object.keys(notes).length)
 console.log(s.done.length,'puzzles,',s.visited.length,'places,',s.seen.length,'discoveries')

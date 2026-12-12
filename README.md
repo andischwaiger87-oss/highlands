@@ -1,6 +1,6 @@
 # Highlands · Das Schweigen des Sees
 
-Ein deutschsprachiges Erkundungsspiel in sieben Szenen. Maeve geht einem Rätsel um den sinkenden Loch Aster nach. Die Handlung lässt sich allein mit Maus oder Touch spielen.
+Ein deutschsprachiges Erkundungsspiel in acht Szenen. Maeve geht einem Rätsel um den sinkenden Loch Aster nach. Die Handlung lässt sich allein mit Maus oder Touch spielen.
 
 [Direkt spielen](https://highlands.hallo-cea.workers.dev/) · Der aktive Git-Build läuft über Cloudflare Workers. Das Verzeichnis `public` kann auch direkt über Cloudflare Pages bereitgestellt werden.
 
@@ -21,6 +21,12 @@ Git-Repository `andischwaiger87-oss/highlands`, Produktionsbranch `main`, Framew
 
 ## Umfang und Tests
 
-Die Welt besteht aus sieben begehbaren 2,5D-Szenen mit 15 Rätseln, 18 Entdeckungen, zeitweise sichtbaren Spuren und zwei verborgenen Helfern. Nach dem Finale bleibt die Welt zugänglich. Die optionale Einrichtung, besuchte Orte, Funde und laufende Rätsel werden im lokalen Browser gespeichert.
+Die Welt besteht aus acht begehbaren 2,5D-Szenen mit 15 Rätseln, 19 Entdeckungen, zeitweise sichtbaren Spuren und zwei verborgenen Helfern. Nach dem Finale bleibt die Welt zugänglich. Die optionale Einrichtung, besuchte Orte, Funde und laufende Rätsel werden im lokalen Browser gespeichert.
 
 `node test.cjs` prüft die Spiellogik einschließlich der Rätsellösungen und Gebietssperren mit einem simulierten DOM. Achtung, die Testdatei enthält Spoiler.
+
+## Literatur und Musik
+
+Über das Bücherregal im Cottage oder das Menü gelangst du in Maeves Bibliothek. Sie enthält 30 kurze Originaltexte in fünf Rubriken. Du kannst Lesezeichen setzen, eigene Antworten und Träume aufschreiben und deine Texte als Textdatei herunterladen. Das Schreibbuch und die Leseliste werden unabhängig vom Spielfortschritt lokal im Browser abgelegt.
+
+Das Menü „Eigene Musik“ spielt lokale Audiodateien in einer Schleife. Unter [Suno-Prompts](SUNO.md) findest du sieben Vorschläge für den Soundtrack.

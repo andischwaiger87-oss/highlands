@@ -1,6 +1,7 @@
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const shapes={
+ pen:'M3 21l8-8M6 17Q5 4 22 2L17 11l-5 1 3 2-3 3Z',
  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
  book:'M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1',
  bag:'M5 9Q5 4 12 4t7 5v11q0 2-2 2H7q-2 0-2-2zM9 4V3q3-3 6 0v1M5 12H3v7h2m14-7h2v7h-2M8 14h8v5H8zM9 9h6',
@@ -44,7 +45,7 @@ function save(){
 const modal=$('#modal'),world=$('#world'),hero=$('#hero'),figure=$('#figure'),land=$('#land')
 let x=49,y=108,w,h,pan=0,panY=0,target=null,near,building=false,opened='',toastID,drag,held={},sequence=0
 const done=id=>s.done.includes(id),seen=id=>s.seen.includes(id),objective=()=>route.find(([id])=>!done(id))
-const accessible=id=>({glen:true,house:true,shore:true,wood:done('bridge'),isle:done('boat'),cave:done('spiral'),summit:done('door')})[id]
+const accessible=id=>({glen:true,house:true,library:true,shore:true,wood:done('bridge'),isle:done('boat'),cave:done('spiral'),summit:done('door')})[id]
 const clamp=(v,l,r)=>Math.max(l,Math.min(v,r))
 const pct=v=>v+'%'
 function toast(message){
@@ -63,8 +64,8 @@ function startSound(){
  lfo.frequency.value=.11;gain.gain.value=300;lfo.connect(gain).connect(filter.frequency)
  source.connect(filter).connect(wind).connect(master);wind.gain.value=.14;source.start();lfo.start()
  setInterval(()=>{
-  if(!s.sound||document.hidden||modal.open)return
-  if(s.place==='house'){tone(130,.6,.05);return}
+  if(!s.sound||document.hidden||modal.open||!$('#music').paused)return
+  if(s.place==='house'||s.place==='library'){tone(130,.6,.05);return}
   if(Math.random()<.22){duet();return}
   if(['isle','cave','summit'].includes(s.place)){tone(220,3,.05);tone(329.6,2,.03,.3);return}
   const f=1450+Math.random()*600
@@ -83,7 +84,7 @@ function duet(){
  tone(784,1.1,.047,1.48);tone(987.76,1.3,.037,1.91)
 }
 const chime=()=>[392,493.88,587.33,783.99].forEach((f,i)=>tone(f,1.4,.15,i*.135))
-document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;held={}})
+document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;held={}})
 window.addEventListener('pointerdown',startSound)
 function time(){
  let m=Math.floor(s.min)%1440
@@ -132,23 +133,23 @@ function markers(){
  let friend=s.place==='wood'?'unicorn':s.place==='cave'?'alien':''
  $('#people').innerHTML=s.place==='glen'&&together()?friendsAtHome():friend&&seen(friend)?'<img alt="'+notes[friend][0]+'" src="img/'+friend+'.webp" style="'+(friend==='alien'?'height:25%;left:29%;top:74%':'height:34%;left:22%;top:77%')+'">':''
 }
-const floor=()=>({glen:63,house:79,shore:71,wood:67,isle:67,cave:70,summit:72})[s.place]
+const floor=()=>({glen:63,house:79,library:84,shore:71,wood:67,isle:67,cave:70,summit:72})[s.place]
 function scene(id,initial=false){
  if(!accessible(id)){toast(places[id][4]);return}
  closePanel();target=null;held={};s.place=id
  if(!s.visited.includes(id))s.visited.push(id)
  if(!initial)tick(9)
- if(id==='house')for(const name of ['item0','item1','item2','portrait'])new Image().src='img/'+name+'.webp'
+ if(id==='house')for(const name of ['library','item0','item1','item2','portrait'])new Image().src='img/'+name+'.webp'
  x=49;y=id==='house'?99:108;stopMotion(true)
  land.src='img/'+id+'.webp'
  if(!initial)world.animate([{opacity:.18},{opacity:1}],{duration:570})
- if(wind)wind.gain.value=id==='house'?.04:id==='cave'?.24:id==='shore'?.20:.14
+ if(wind)wind.gain.value=(id==='house'||id==='library')?.04:id==='cave'?.24:id==='shore'?.20:.14
  glimpse=false;hud();markers();scheduleTrace();furnish();resize();save()
 }
 function resize(){
  let ratio=innerWidth/innerHeight
  h=innerHeight;w=Math.max(innerWidth,h*Math.min(1.58,Math.max(1.23,ratio)))
- if(ratio>1.91)h=w/1.91
+ if(ratio>1.91)h=Math.min(innerHeight*1.14,w/1.91)
  world.style.width=w+'px';world.style.height=h+'px'
  $('#air').width=Math.round(w);$('#air').height=Math.round(h)
  pan=clamp(w*x/100-innerWidth*.5,0,w-innerWidth)
@@ -157,7 +158,7 @@ function resize(){
 function position(){
  world.style.transform='translate3d('+-pan+'px,'+-panY+'px,0)'
  hero.style.left=pct(x);hero.style.top=pct(y)
- let size=s.place==='house'?40+(y-79)*.87:17+(y-floor())*1.04
+ let size=s.place==='library'?38+(y-84)*.92:s.place==='house'?40+(y-79)*.87:17+(y-floor())*1.04
  hero.style.height=pct(size)
  hero.style.zIndex=s.place==='house'&&y<85?'0':'1'
 }
@@ -207,7 +208,7 @@ function air(t){
   }
   ctx.shadowBlur=0
  }
- if(done('heart')&&id!=='house'&&id!=='cave'&&s.day===(s.rainDay||1)){
+ if(done('heart')&&id!=='house'&&id!=='library'&&id!=='cave'&&s.day===(s.rainDay||1)){
   ctx.strokeStyle='#c2e6ff47';ctx.lineWidth=1;ctx.beginPath()
   for(let i=1;i<=220;i++){
    let f=(i%7+6)*67,X=w*((i*.618034+t*f*.00017)%1),Y=h*((i*.384+t*f*.001)%1)
@@ -223,7 +224,8 @@ function air(t){
 }
 let previous=0,lastAir=0
 function frame(ms){
- const dt=Math.min(.05,(ms-previous)/1000);previous=ms;requestAnimationFrame(frame)
+ const dt=clamp((ms-previous)/1000,0,.07);previous=ms;requestAnimationFrame(frame)
+ musicMix(dt)
  if(modal.open)return
  const walking=walkFrame(dt)
  if(!building&&!drag&&walking){
@@ -249,14 +251,14 @@ const paragraph=t=>'<p>'+t+'</p>'
 function map(){
  panel('map','','','<div class="chart">'+Object.entries(places).map(([id,[name,img,a,b]])=>'<button class="pin '+(id===s.place?'current':'')+'" style="left:'+pct(a)+';top:'+pct(b)+'" data-do="travel-'+id+'"><span class="round">'+icon(accessible(id)?img:'lock')+'</span><span>'+name+'</span></button>').join('')+'</div><div class="mapfooter"><h2>Loch Aster</h2><span id="travel">Wähle ein Ziel für die Schnellreise.</span></div>','map')
 }
-const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Gestern Abend reichte das Wasser bis an die alte Steinmauer. Über dem See zog ein Licht seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Heute Morgen war das Ufer zwanzig Schritte weiter weg. Auf dem trockenen Grund stand ein Stein, den ich noch nie gesehen habe.'
+const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Morgens schreibe ich am Fenster der Bibliothek. Abends lese ich, bis die Kerzen heruntergebrannt sind. Gestern Abend reichte das Wasser bis an die alte Steinmauer. Über dem See zog ein Licht seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Heute Morgen war das Ufer zwanzig Schritte weiter weg. Auf dem trockenen Grund stand ein Stein, den ich noch nie gesehen habe.'
 function journal(){
  const o=objective()
  const entries=[...s.done,...s.seen].reverse().map(id=>{
   const [name,story]=notes[id]||[puzzles[id][1],puzzles[id][6]]
   return '<div class="entry"><b>'+name+'</b>'+paragraph(story)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
  }).join('')
- panel('journal','Maeves Tagebuch','Das Schweigen des Sees',paragraph(intro)+(together()&&!seen('reunion')?'<div class="note">Zwei Lichter warten am Gartentor im Glen.</div>':'')+(o?'<div class="note"><b>'+places[o[2]][0]+'</b><br>'+o[1]+'</div>':'')+buttons(primary('map','Karte öffnen'),act('close','Weiter'))+'<h2>'+s.done.length+' von '+Object.keys(puzzles).length+' Rätseln gelöst</h2>'+paragraph(s.visited.length+' von 7 Orten besucht · '+s.seen.length+' von '+Object.keys(notes).length+' Entdeckungen')+entries)
+ panel('journal','Maeves Tagebuch','Das Schweigen des Sees',paragraph(intro)+(together()&&!seen('reunion')?'<div class="note">Zwei Lichter warten am Gartentor im Glen.</div>':'')+(o?'<div class="note"><b>'+places[o[2]][0]+'</b><br>'+o[1]+'</div>':'')+buttons(primary('map','Karte öffnen'),act('write','Schreibbuch'),act('close','Weiter'))+'<h2>'+s.done.length+' von '+Object.keys(puzzles).length+' Rätseln gelöst</h2>'+paragraph(s.visited.length+' von 8 Orten besucht · '+s.seen.length+' von '+Object.keys(notes).length+' Entdeckungen')+entries)
 }
 function inventory(){
  const list=[...s.seen,...s.done].filter(id=>notes[id]?.[2]||puzzles[id]?.[7])
@@ -265,7 +267,7 @@ function inventory(){
 function menu(){
  panel('menu','Highlands','Das Schweigen des Sees',paragraph(persistent?'Dein Spielstand wird in diesem Browser automatisch gespeichert.':'Speichern ist in diesem Browser nicht verfügbar.')+
  buttons(primary('close','Weiterspielen'),act('help','Steuerung'),act('journal','Tagebuch'))+
- buttons(act('sound',icon(s.sound?'sound':'mute')+(s.sound?'Ton aus':'Ton ein')),act('travel-house','Zum Cottage'),act('reset','Neues Spiel')))
+ buttons(act('sound',icon(s.sound?'sound':'mute')+(s.sound?'Ton aus':'Ton ein')),act('music','Eigene Musik'),act('travel-house','Zum Cottage'))+buttons(act('travel-library','Bibliothek'),act('write','Schreibbuch'),act('reset','Neues Spiel')))
 }
 function help(){
  panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
@@ -285,6 +287,10 @@ const portals={bridge:'wood',falls:'cave',door:'summit',boat:'isle'}
 function interact(id){
  if(id[0]==='@')return scene(id.slice(1))
  if(notes[id])return discover(id)
+ if(id==='shelf')return shelf(0)
+ if(id==='dreams')return shelf(1)
+ if(id==='continue')return readBook(study.last)
+ if(id==='write')return drafts()
  if(id==='build')return edit(true)
  if(id==='rest')return panel(id,'Mein Cottage','Am Kamin',paragraph('Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer. Über dem Kamin hängt das alte Ölgemälde schon wieder schief.')+buttons(primary('rest','Bis morgen ruhen'),act('close','Aufstehen')))
  const locked=requirements[id]?.find(v=>!done(v))
@@ -326,17 +332,18 @@ function command(cmd){
   if(!accessible(val)){$('#travel').textContent=places[val][4];return}
   return scene(val)
  }
+ if(studyAction(cmd))return
  if(key==='item')return notes[val]?discover(val):result(val)
  if(key==='toggle'){s.visible[val]=!s.visible[val];return edit(true)}
  if(key==='chair'||key==='rug'){s[key]=(s[key]+1)%3;s.visible[key==='chair'?0:4]=1;return edit(true)}
  if(key==='finish'){edit(false);toast('Einrichtung gespeichert');return}
  if(key==='sound'){
-  s.sound=!s.sound;startSound();if(master)master.gain.value=s.sound?.45:0
+  s.sound=!s.sound;$('#music').muted=!s.sound;startSound();if(master)master.gain.value=s.sound?.45:0
   save();hud();if(opened==='menu')menu();return
  }
  if(key==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Vollbild ist hier nicht verfügbar.'));return}
  if(key==='reset')return panel('reset','Neues Spiel','Von vorn beginnen?',paragraph('Dabei gehen der bisherige Spielstand und die Einrichtung verloren.')+buttons(act('menu','Abbrechen'),act('restart','Spielstand löschen')))
- if(key==='restart'){s=fresh();if(master)master.gain.value=.45;return scene('glen',true)}
+ if(key==='restart'){s=fresh();$('#music').muted=false;if(master)master.gain.value=.45;return scene('glen',true)}
  if(key==='rest'){s.day++;s.min=480;tick(0);closePanel();toast('Ein neuer Tag im Glen');return}
  if(key==='picture')return discover('portrait')
  if(key==='close')return closePanel()
@@ -540,7 +547,7 @@ world.addEventListener('pointerup',e=>{
 })
 world.addEventListener('pointercancel',()=>drag=null)
 addEventListener('keydown',e=>{
- const k=e.key.toLowerCase();startSound()
+ const k=e.key.toLowerCase();if(e.target.matches('textarea,input'))return;startSound()
  if(k==='escape'){
   if(!modal.open){e.preventDefault();if(building)edit(false);else menu()}
   return
@@ -555,9 +562,11 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>delete held[e.key.toLowerCase()])
 addEventListener('blur',()=>held={})
 addEventListener('resize',resize)
+preloadPoses()
+$('#music').volume=0
 scene(s.place,true)
 requestAnimationFrame(frame)
-for(const name of [...sheets,'idle','house','shore','map'])new Image().src='img/'+name+'.webp'
+for(const name of ['house','shore','map'])new Image().src='img/'+name+'.webp'
 if(innerWidth/innerHeight<1.2)toast('Zum Umsehen seitlich wischen')
 setInterval(()=>{if(!modal.open&&!document.hidden)tick(1)},30000)
 
