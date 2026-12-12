@@ -2,6 +2,8 @@
 
 Ein deutschsprachiges Erkundungsspiel in sieben Szenen. Maeve geht einem Rätsel um den sinkenden Loch Aster nach. Die Handlung lässt sich allein mit Maus oder Touch spielen.
 
+[Direkt spielen](https://highlands.hallo-cea.workers.dev/) · Der aktive Git-Build läuft über Cloudflare Workers. Das Verzeichnis `public` kann auch direkt über Cloudflare Pages bereitgestellt werden.
+
 ## Start
 
 Öffne public/index.html direkt oder starte im Projektordner `python3 -m http.server 8080 --directory public`. Spielstände bleiben lokal im jeweiligen Browser. Für einen stabilen Speicherort empfiehlt sich HTTP oder HTTPS.

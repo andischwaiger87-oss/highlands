@@ -129,6 +129,7 @@ function scene(id,initial=false){
  closePanel();target=null;held={};s.place=id
  if(!s.visited.includes(id))s.visited.push(id)
  if(!initial)tick(9)
+ if(id==='house')for(const name of ['item0','item1','item2','portrait'])new Image().src='img/'+name+'.webp'
  x=49;y=id==='house'?99:108
  land.src='img/'+id+'.webp'
  if(!initial)world.animate([{opacity:.18},{opacity:1}],{duration:570})
@@ -307,7 +308,7 @@ function interact(id){
  if(id[0]==='@')return scene(id.slice(1))
  if(notes[id])return discover(id)
  if(id==='build')return edit(true)
- if(id==='rest')return panel(id,'Mein Cottage','Am Kamin',paragraph('Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer. Über dem Kamin hängt das alte Ölgemälde schon wieder schief.'),buttons(primary('rest','Bis morgen ruhen'),act('close','Aufstehen')))
+ if(id==='rest')return panel(id,'Mein Cottage','Am Kamin',paragraph('Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer. Über dem Kamin hängt das alte Ölgemälde schon wieder schief.')+buttons(primary('rest','Bis morgen ruhen'),act('close','Aufstehen')))
  const locked=requirements[id]?.find(v=>!done(v))
  if(locked){
   const step=route.find(v=>v[0]===locked)
@@ -356,7 +357,7 @@ function command(cmd){
   save();hud();if(opened==='menu')menu();return
  }
  if(key==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Vollbild ist hier nicht verfügbar.'));return}
- if(key==='reset')return panel('reset','Neues Spiel','Von vorn beginnen?',paragraph('Dabei gehen der bisherige Spielstand und die Einrichtung verloren.'),buttons(act('menu','Abbrechen'),act('restart','Spielstand löschen')))
+ if(key==='reset')return panel('reset','Neues Spiel','Von vorn beginnen?',paragraph('Dabei gehen der bisherige Spielstand und die Einrichtung verloren.')+buttons(act('menu','Abbrechen'),act('restart','Spielstand löschen')))
  if(key==='restart'){s=fresh();if(master)master.gain.value=.45;return scene('glen',true)}
  if(key==='rest'){s.day++;s.min=480;tick(0);closePanel();toast('Ein neuer Tag im Glen');return}
  if(key==='picture')return discover('portrait')
