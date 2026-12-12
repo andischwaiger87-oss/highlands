@@ -14,15 +14,17 @@ function saveStudy(){
  try{localStorage.setItem(studyKey,JSON.stringify(study));return true}
  catch{return false}
 }
+function cover(id){
+ const title=titleOf(id)[0]
+ const sheet=Math.floor(id/15)+1,x=id%5*25,y=Math.floor(id%15/5)*50
+ return '<span class="binding" style="background-image:url(img/volumes'+sheet+'.webp);background-position:'+x+'% '+y+'%"><strong>'+title+'</strong>'+(study.marks.includes(id)?'<i aria-label="Lesezeichen"></i>':'')+'</span>'
+}
 function shelf(index=shelfIndex){
  shelfIndex=index
  const tabs=[...shelves,'Lesezeichen'].map((name,i)=>act('shelf-'+i,name,'chip '+(i===index?'active':''))).join('')
  const ids=index===5?study.marks:volumes[index].map((_,i)=>6*index+i)
- const cards=ids.map(id=>{
-  const [title,genre]=titleOf(id)
-  return act('read-'+id,'<span class="binding" style="--cover:'+['#59422b','#234748','#56343f','#233b59','#5e2a21','#425130'][id%6]+'">'+icon(['moon','star','sun','spiral','leaf'][Math.floor(id/6)])+'</span><span><strong>'+title+'</strong><small>'+genre+(study.read.includes(id)?'  ·  Gelesen':'')+'</small></span>','volume')
- }).join('')
- panel('shelf','30 kurze Werke · '+study.read.length+' geöffnet','Maeves Bibliothek','<div class="row">'+tabs+'</div><div class="volumes">'+(cards||paragraph('Öffne ein Buch und setze dein erstes Lesezeichen.'))+'</div>'+buttons(act('write',icon('pen')+'Schreibbuch'),act('read-'+study.last,'Weiterlesen')),'wide')
+ const cards=ids.map(id=>act('read-'+id,cover(id)+'<small>'+titleOf(id)[1]+(study.read.includes(id)?'  ·  Gelesen':'')+'</small>','volume')).join('')
+ panel('shelf','30 kurze Werke · '+study.read.length+' geöffnet','Maeves Bibliothek','<div class="row">'+tabs+'</div><div class="volumes">'+(cards||paragraph('Öffne ein Buch und setze dein erstes Lesezeichen.'))+'</div>'+buttons(act('write',icon('pen')+'Schreibbuch'),act('read-'+study.last,'Weiterlesen')),'bookcase')
 }
 function readBook(id){
  const [title,genre,body,prompt]=titleOf(id)
@@ -31,13 +33,17 @@ function readBook(id){
  saveStudy()
  const index=Math.floor(id/6)
  if(shelfIndex!==5)shelfIndex=index
- panel('read',shelves[index]+' · '+genre,title,'<article>'+body.split('\n\n').map(paragraph).join('')+'</article><div class="note">'+prompt+'</div>'+buttons(primary('draft-'+id,icon('pen')+'Schreiben'),act('mark-'+id,study.marks.includes(id)?'Lesezeichen entfernen':'Lesezeichen setzen'),act('shelf','Zum Regal'),act('read-'+((id+1)%30),'Nächster Text')),'reader')
+ const left='<section>'+cover(id)+buttons(act('mark-'+id,study.marks.includes(id)?'Lesezeichen entfernen':'Lesezeichen setzen'),act('shelf','Zum Regal'))+'</section>'
+ const right='<section>'+tag(shelves[index]+' · '+genre)+'<h1>'+title+'</h1><article>'+body.split('\n\n').map(paragraph).join('')+'</article><blockquote>'+prompt+'</blockquote>'+buttons(primary('draft-'+id,icon('pen')+'Schreiben'),act('read-'+((id+1)%30),'Nächster Text ›'))+'</section>'
+ panel('read','','',left+right,'folio reading')
 }
 function drafts(){
  const ids=Object.keys(study.drafts).filter(id=>study.drafts[id]?.trim())
- panel('write','Eigene Texte · '+ids.length,'Schreibbuch',paragraph('Meine Geschichten beginnen oft mit einer einzigen Zeile. Manchmal schreibe ich nur auf, was ich vor dem Aufwachen noch gesehen habe.')+buttons(primary('draft-free','Freie Notiz'),act('draft-dream','Traumtagebuch'),act('shelf','Zum Bücherregal'))+
- ids.map(id=>'<div class="entry">'+act('draft-'+id,icon('pen')+draftTitle(id))+'</div>').join('')+
- (ids.length?buttons(act('export','Alle Texte herunterladen')):'')+'<p class="fine">Nur in diesem Browser gespeichert. Eigene Texte bleiben bei einem neuen Spiel erhalten.</p>')
+ const menu=tag('Loch Aster · Tag '+s.day)+'<h1>Maeves Schreibbuch</h1>'+paragraph('Meine Geschichten beginnen oft mit einer einzigen Zeile. Manchmal schreibe ich nur auf, was ich vor dem Aufwachen noch gesehen habe.')+
+  '<div class="paperlinks">'+act('draft-free',icon('pen')+'Freie Notiz')+act('draft-dream',icon('moon')+'Traumtagebuch')+act('shelf',icon('book')+'Zum Bücherregal')+'</div>'
+ const list=ids.map(id=>act('draft-'+id,draftTitle(id)+'<span>›</span>','leaflink')).join('')
+ const pages=tag('Eigene Texte · '+ids.length)+'<h2>Meine Seiten</h2>'+(list?'<div class="saved-list">'+list+'</div>'+buttons(act('export','Alle Texte herunterladen')):'<blockquote>Der Regen lässt nach. Auf dem Fenstersims liegen zwei Federn, eine weiße und eine, die ich nur im Dunkeln sehen kann …</blockquote>'+paragraph('Schreibe die erste Zeile in deine freie Notiz oder antworte auf eine Frage aus einem Buch.'))+'<p class="fine">Nur in diesem Browser gespeichert. Eigene Texte bleiben bei einem neuen Spiel erhalten.</p>'
+ panel('write','','','<section>'+menu+'</section><section>'+pages+'</section>','folio')
 }
 function draftTitle(id){
  return id==='free'?'Freie Notiz':id==='dream'?'Traumtagebuch':titleOf(+id)[0]
@@ -45,7 +51,9 @@ function draftTitle(id){
 function writeDraft(id){
  const fromBook=!isNaN(Number(id))
  const prompt=fromBook?titleOf(+id)[3]:id==='dream'?'Was war das letzte Bild vor dem Aufwachen?':'Was möchtest du festhalten?'
- panel('draft','Schreibbuch',draftTitle(id),paragraph(prompt)+'<textarea aria-label="Dein Text" id="writing" placeholder="Hier schreiben …"></textarea><div class="fine" id="saved" role="status">Automatische Speicherung in diesem Browser</div>'+buttons(primary('write','Zum Schreibbuch'),fromBook?act('read-'+id,'Zum Text'):'',act('export','Texte herunterladen')),'reader')
+ const intro='<section>'+tag('Schreibbuch · Tag '+s.day)+'<h1>'+draftTitle(id)+'</h1><blockquote>'+prompt+'</blockquote>'+buttons(act('write','Zum Schreibbuch'),fromBook?act('read-'+id,'Zum Text'):'',act('export','Texte herunterladen'))+'</section>'
+ const page='<section>'+tag(icon('pen')+'Manuskript')+'<textarea aria-label="Dein Text" id="writing" placeholder="Hier schreiben …"></textarea><div class="fine" id="saved" role="status">Automatische Speicherung in diesem Browser</div></section>'
+ panel('draft','','',intro+page,'folio manuscript')
  const input=$('#writing')
  input.value=study.drafts[id]||''
  input.oninput=()=>{

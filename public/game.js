@@ -1,6 +1,7 @@
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const shapes={
+ exit:'M11 3H4v18h7M9 12h13m-5-5 5 5-5 5',
  pen:'M3 21l8-8M6 17Q5 4 22 2L17 11l-5 1 3 2-3 3Z',
  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
  book:'M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1',
@@ -128,7 +129,12 @@ function markers(){
  near=null;$('#action').innerHTML='';$('#keys').hidden=false
  $('#spots').innerHTML=spots[s.place].map(([a,b,img,title,id,secret],i)=>{
   let main=objective()?.[0]===id
-  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+title+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker ' + (secret===2?'trace ':'') + (main?'primary':secret&&!seen(id)&&!done(id)?'secret':'')+'"><span class="badge">'+icon(done(id)?'check':img)+'</span><small>'+title+'</small></button>'
+  const destination=id[0]==='@'?id.slice(1):portals[id]
+  const passage=destination&&(id[0]==='@'||done(id)||(id==='falls'&&done('spiral')))
+  const label=passage&&id[0]!=='@'?places[destination][0]:title
+  const cls=passage?'way '+(a<14?'left-edge':a>84?'right-edge':''):main?'primary':secret&&!seen(id)&&!done(id)?'secret':''
+  const symbol=passage?(img==='back'?'back':id==='boat'?'boat':id==='@house'?'house':'exit'):done(id)?'check':img
+  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+label+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker '+(secret===2?'trace ':'')+cls+'"><span class="badge">'+icon(symbol)+'</span><small>'+label+(passage?' ›':'')+'</small></button>'
  }).join('')
  let friend=s.place==='wood'?'unicorn':s.place==='cave'?'alien':''
  $('#people').innerHTML=s.place==='glen'&&together()?friendsAtHome():friend&&seen(friend)?'<img alt="'+notes[friend][0]+'" src="img/'+friend+'.webp" style="'+(friend==='alien'?'height:25%;left:29%;top:74%':'height:34%;left:22%;top:77%')+'">':''
@@ -160,7 +166,7 @@ function position(){
  hero.style.left=pct(x);hero.style.top=pct(y)
  let size=s.place==='library'?38+(y-84)*.92:s.place==='house'?40+(y-79)*.87:17+(y-floor())*1.04
  hero.style.height=pct(size)
- hero.style.zIndex=s.place==='house'&&y<85?'0':'1'
+ hero.style.zIndex=s.place==='house'?Math.round(y*10):1
 }
 function go(a,b,spot){
  target={a:clamp(a,6,94),b:clamp(b,floor(),108),spot}
@@ -215,11 +221,6 @@ function air(t){
    ctx.moveTo(X,Y);ctx.lineTo(X+1.5,Y+f*.014)
   }
   ctx.stroke()
- }
- if(id==='house'){
-  let g=ctx.createRadialGradient(w*.14,h*.57,1,w*.14,h*.57,h*.21)
-  g.addColorStop(0,'rgba(255,161,39,'+(.25+.07*Math.sin(t*20)+.1*Math.cos(t*7))+')');g.addColorStop(1,'#ffb03d00')
-  ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
  }
 }
 let previous=0,lastAir=0
@@ -295,6 +296,20 @@ function menu(){
 function help(){
  panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
 }
+// Each still occupies one cell of a 4 × 4 filmstrip.
+const views=[
+ 'bridge','boat','scope','dawn','desk','box','rest','circle',
+ 'spiral','falls','door','pool','arch','tower','dial','heart',
+ 'deer','heather','fox','owl','raven','eagle','knight','sky',
+ 'light','hoof','pearl','print','hum','thread','window','ruin'
+]
+function detail(id){
+ const i=views.indexOf(id)
+ if(i<0)return ''
+ const view='<span class="still" style="background-image:url(img/'+(i<16?'details':'traces')+'.webp);background-position:'+i%4*100/3+'% '+Math.floor(i%16/4)*100/3+'%">'+(id==='scope'?'<i></i>':'')+'</span>'
+ if(id==='scope')return '<div class="scope" role="img" aria-label="Inselruine und blinkendes Licht auf dem Berg">'+view+'</div><label class="sweep">Insel <input type="range" min="0" max="100" value="65" id="aim" aria-label="Fernrohr schwenken"> Gipfel</label>'
+ return '<div class="closeup" aria-hidden="true">'+view+'</div>'
+}
 function discover(id){
  if(id==='reunion'&&!together())return
  let [title,story,item]=notes[id]
@@ -303,7 +318,8 @@ function discover(id){
  if(encounter&&together()&&!seen('reunion'))story+=' Auf dem Weg nach Hause sehe ich ein silbernes und ein türkises Licht. Beide bleiben vor meinem Gartentor stehen.'
  if(id==='reunion'&&seen('portrait'))story+=' Jetzt weiß ich, weshalb das Bild in meinem Cottage hing.'
  let pic=id==='portrait'?'<img class="portrait" src="img/portrait.webp" alt="Pip umarmt Fionn am See">':['alien','unicorn'].includes(id)?'<img class="friend" src="img/'+id+'.webp" alt="">':''
- panel(id,'Entdeckung · '+places[s.place][0],title,pic+paragraph(story)+(item?'<b>Im Rucksack · '+item+'</b>':'')+buttons(primary('close','Weiter'),act('journal','Tagebuch')))
+ panel(id,'Entdeckung · '+places[s.place][0],title,(pic||detail(id==='reunion'?'rest':id))+paragraph(story)+(item?'<b>Im Rucksack · '+item+'</b>':'')+buttons(primary('close','Weiter'),act('journal','Tagebuch')))
+ if(id==='scope')$('#aim').oninput=e=>$('.scope').style.setProperty('--shift',(-2-.75*e.target.value)+'%')
 }
 const requirements={bridge:['dawn'],boat:['circle'],falls:['spiral'],dial:['tower'],arch:['dial'],door:['arch','pool'],heart:['sky']}
 const portals={bridge:'wood',falls:'cave',door:'summit',boat:'isle'}
@@ -315,11 +331,11 @@ function interact(id){
  if(id==='continue')return readBook(study.last)
  if(id==='write')return drafts()
  if(id==='build')return edit(true)
- if(id==='rest')return panel(id,'Mein Cottage','Am Kamin',paragraph('Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer. Über dem Kamin hängt das alte Ölgemälde schon wieder schief.')+buttons(primary('rest','Bis morgen ruhen'),act('close','Aufstehen')))
+ if(id==='rest')return panel(id,'Mein Cottage','Am Kamin',detail('rest')+paragraph('Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer. Über dem Kamin hängt das alte Ölgemälde schon wieder schief.')+buttons(primary('rest','Bis morgen ruhen'),act('close','Aufstehen')))
  const locked=requirements[id]?.find(v=>!done(v))
  if(locked){
   const step=route.find(v=>v[0]===locked)
-  return panel('locked','Verschlossen',spots[s.place].find(v=>v[4]===id)[3],paragraph(({bridge:'Im Tor fehlt ein sonnenförmiger Splitter.',boat:'Um die Leine liegt ein Schloss. Auf dem Schlüsselbart ist ein Kreis aus Steinen abgebildet.',falls:'Das Wasser ist zu stark. Eine Spirale im Fels könnte den Weg freigeben.',dial:'In der Fassung fehlt eine Linse.',arch:'Die Buchstaben bleiben im Schatten.',door:'Die Tür braucht den Nacht- und den Wassersplitter.',heart:'Über dem Kristall fehlen Sterne.'})[id])+'<div class="note">'+step[1]+' · '+places[step[2]][0]+'</div>'+buttons(act('map','Karte öffnen'),primary('close','Zurück')))
+  return panel('locked','Verschlossen',spots[s.place].find(v=>v[4]===id)[3],detail(id)+paragraph(({bridge:'Im Tor fehlt ein sonnenförmiger Splitter.',boat:'Um die Leine liegt ein Schloss. Auf dem Schlüsselbart ist ein Kreis aus Steinen abgebildet.',falls:'Das Wasser ist zu stark. Eine Spirale im Fels könnte den Weg freigeben.',dial:'In der Fassung fehlt eine Linse.',arch:'Die Buchstaben bleiben im Schatten.',door:'Die Tür braucht den Nacht- und den Wassersplitter.',heart:'Über dem Kristall fehlen Sterne.'})[id])+'<div class="note">'+step[1]+' · '+places[step[2]][0]+'</div>'+buttons(act('map','Karte öffnen'),primary('close','Zurück')))
  }
  if(id==='falls'||done(id)&&portals[id])return scene(portals[id])
  if(done(id))return result(id)
@@ -327,30 +343,16 @@ function interact(id){
 }
 function result(id){
  const p=puzzles[id],next=portals[id],goal=objective()
- panel('result',id==='heart'?'Geschichte abgeschlossen':'Rätsel gelöst',p[1],paragraph(p[6])+(id==='heart'&&seen('reunion')?paragraph('Unter meinem Vordach ist noch Platz. Fionn schiebt vorsichtig die Nase durch die Tür. Pip sitzt schon auf dem Fensterbrett und trocknet mit einem winzigen Stern das nasse Fell seines Freundes.'):'')+(p[7]?'<b>Im Rucksack · '+p[7]+'</b>':'')+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
+ panel('result',id==='heart'?'Geschichte abgeschlossen':'Rätsel gelöst',p[1],detail(id)+paragraph(p[6])+(id==='heart'&&seen('reunion')?paragraph('Unter meinem Vordach ist noch Platz. Fionn schiebt vorsichtig die Nase durch die Tür. Pip sitzt schon auf dem Fensterbrett und trocknet mit einem winzigen Stern das nasse Fell seines Freundes.'):'')+(p[7]?'<b>Im Rucksack · '+p[7]+'</b>':'')+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
  buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):primary('close','Weiter erkunden'),next?act('close','Hier bleiben'):act('map','Karte')))
 }
 function win(id){
  if(!done(id)){s.done.push(id);s.log.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
  result(id)
 }
-const woodColors=['#723429','#153d39','#ae8450']
-function furnish(){
- $('#decor').innerHTML=s.place!=='house'?'':s.objects.map(([a,b],i)=>{
-  if(!s.visible[i])return ''
-  let style='left:'+pct(a)+';top:'+pct(b)
-  if(i===4)return '<div data-item="4" class="rug" style="'+style+';--wool:'+woodColors[s.rug]+'"></div>'
-  return '<div class="furn" data-item="'+i+'" style="'+style+';height:'+pct([34,19,23,48][i])+';z-index:'+(b>y?1:0)+'"><img draggable="false" alt="" src="img/item'+(i?i+2:s.chair)+'.webp"></div>'
- }).reverse().join('')
-}
-function edit(enabled){
- building=enabled;held={};target=null;stopMotion();$('#game').classList.toggle('edit',building)
- $('#build').hidden=!enabled
- if(enabled)$('#build').innerHTML='<p>Möbel zum Verschieben ziehen · Antippen zum Ein- und Ausblenden</p><div class="inline">'+['Sessel','Teetisch','Farn','Lampe','Teppich'].map((t,i)=>act('toggle-'+i,t,'chip '+(s.visible[i]?'active':''))).join('')+'</div><div class="inline" style="margin-top:8px">'+act('chair','Sessel · '+['Moos','Leder','Leinen'][s.chair],'chip')+act('rug','Teppich · '+['Rost','Tanne','Sand'][s.rug],'chip')+primary('finish','Fertig')+'</div>'
- save();furnish()
-}
 function command(cmd){
  const [key,val]=cmd.split('-')
+ if(building)return adjustRoom(key,val)
  if(key==='travel'){
   if(!accessible(val)){$('#travel').textContent=places[val][4];return}
   return scene(val)
@@ -358,9 +360,6 @@ function command(cmd){
  if(studyAction(cmd))return
  if(key==='item')return examine(val)
  if(key==='page')return journal(+val)
- if(key==='toggle'){s.visible[val]=!s.visible[val];return edit(true)}
- if(key==='chair'||key==='rug'){s[key]=(s[key]+1)%3;s.visible[key==='chair'?0:4]=1;return edit(true)}
- if(key==='finish'){edit(false);toast('Einrichtung gespeichert');return}
  if(key==='sound'){
   s.sound=!s.sound;$('#music').muted=!s.sound;startSound();if(master)master.gain.value=s.sound?.45:0
   save();hud();if(opened==='menu')menu();return
@@ -401,7 +400,7 @@ function startBoard(id){
 function puzzle(id){
  let p=puzzles[id]
  if(!s.boards[id])s.boards[id]=startBoard(id)
- panel(id,'Rätsel · '+['','Moderat','Knifflig','Schwer','Meisterhaft'][p[2]],p[1],paragraph(p[3])+'<div id="board"></div><div role="status" id="feedback"></div><div class="row">'+act('hint','Hinweis')+act('clear','Zurücksetzen')+(seen('unicorn')?act('extra','Fionns Rat'):'')+(seen('alien')?act('pip','Pips Hilfe'):'')+'</div>')
+ panel(id,'Rätsel · '+['','Moderat','Knifflig','Schwer','Meisterhaft'][p[2]],p[1],'<section>'+detail(id)+paragraph(p[3])+'</section><section>'+'<div id="board"></div><div role="status" id="feedback"></div><div class="row">'+act('hint','Hinweis')+act('clear','Zurücksetzen')+(seen('unicorn')?act('extra','Fionns Rat'):'')+(seen('alien')?act('pip','Pips Hilfe'):'')+'</div></section>','challenge')
  drawBoard()
 }
 const tile=(i,t,on=false,label='')=>'<button class="tile '+(on?'on':'')+'" data-do="move-'+i+'" '+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>'
@@ -544,6 +543,11 @@ world.addEventListener('pointerdown',e=>{
  if(e.target.closest('button'))return
  let item=building?e.target.closest('[data-item]'):null
  drag={x:e.clientX,y:e.clientY,pan,item,pos:item?s.objects[+item.dataset.item].slice():null}
+ if(item){
+  selectedPiece=+item.dataset.item
+  $$('#decor [data-item]').forEach(el=>el.classList.toggle('selected',el===item))
+  showTools()
+ }
  world.setPointerCapture(e.pointerId)
 })
 world.addEventListener('pointermove',e=>{
@@ -551,7 +555,8 @@ world.addEventListener('pointermove',e=>{
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(drag.item){
   const i=+drag.item.dataset.item
-  let a=clamp(drag.pos[0]+100*dx/w,8,92),b=clamp(drag.pos[1]+100*dy/h,71,97)
+  const margin=clamp(drag.item.getBoundingClientRect().width/w*46,4,36)
+  let a=clamp(drag.pos[0]+100*dx/w,margin,100-margin),b=clamp(drag.pos[1]+100*dy/h,71,i===4?91:97)
   s.objects[i]=[a,b];drag.item.style.left=pct(a);drag.item.style.top=pct(b)
  }else if(w>innerWidth)pan=clamp(drag.pan-dx,0,w-innerWidth)
 })
@@ -569,7 +574,7 @@ world.addEventListener('pointerup',e=>{
  }
  drag=null
 })
-world.addEventListener('pointercancel',()=>drag=null)
+world.addEventListener('pointercancel',()=>{if(drag?.item){save();furnish()}drag=null})
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();if(e.target.matches('textarea,input'))return;startSound()
  if(k==='escape'){

@@ -3,12 +3,12 @@ const nodes={}
 const node=()=>({style:{},dataset:{},focus(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(){}})
 let data
 const context=vm.createContext({console,assert,window:{addEventListener(){}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(){}},localStorage:{getItem(){return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(){}})
-for(const f of ['story','books','reading','atmosphere','movement','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+for(const f of ['story','books','reading','atmosphere','movement','cottage','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 vm.runInContext(`
 function solve(id,moves,verify=false){
  closePanel();let spot=spots[s.place].findIndex(row=>row[4]===id);assert(spot>=0,id);approach(spot)
  for(let i=0;i<175&&target;i++)frame(previous+40)
- assert.equal(opened,id,id)
+ assert.equal(opened,id,id);assert($('#content').innerHTML.includes('closeup'),id)
  for(let m of moves)command('move-'+m)
  if(verify)command('verify')
  assert(done(id),id+' failed '+s.boards[id])
@@ -33,11 +33,23 @@ for(let turn=-50;turn<=50;turn++){
 let before=lastDraw;poses.walk.complete=false;gait.heading=2;pose(true);assert.equal(lastDraw,before);poses.walk.complete=true
 stopMotion(true)
 frame(500);map();command('travel-summit');assert.equal(s.place,'glen')
-visit('shore');interact('bridge');assert.equal(opened,'locked');visit('glen')
+visit('shore')
+for(const id of ['bridge','boat']){
+ interact(id);assert.equal(opened,'locked');assert($('#content').innerHTML.includes(detail(id)));closePanel()
+}
+visit('glen')
 solve('dawn',orders.dawn)
 visit('house');interact('rest');assert($('#content').innerHTML.includes('Bis morgen ruhen'));command('rest');assert.equal(s.day,2);command('reset');assert($('#content').innerHTML.includes('Spielstand löschen'));command('menu');closePanel()
 visit('house');interact('build');command('chair');command('toggle-2');command('finish');assert.equal(s.chair,1)
 interact('portrait');assert(seen('portrait'));closePanel()
+assert.equal(s.objects.length,14);assert(!s.visible[2]);assert.equal(s.visible[5],0)
+interact('build')
+for(let i=5;i<14;i++){command('pick-'+i);assert(s.visible[i]);assert($('#decor').innerHTML.includes('data-item="'+i+'"'))}
+command('flip');command('bigger');assert.equal(s.sizes[13],110);assert(s.mirrored[13])
+command('undoRoom');assert.equal(s.sizes[13],100);assert(!s.visible[13]);assert.equal(s.chair,1)
+interact('build');command('pick-5');command('smaller');command('flip');command('finish')
+assert.equal(s.sizes[5],90);assert(s.mirrored[5])
+interact('scope');assert($('#content').innerHTML.includes('Fernrohr schwenken'));closePanel()
 solve('desk',[0,0,0,0,0,0,1,1,1,1,2,2,2],true)
 visit('shore');solve('bridge',[1,3,0,1,2,3,1]);visit('wood')
 solve('circle',[0,3,5,6,9,11,14])
@@ -59,7 +71,11 @@ for(const id of ['owl','raven','deer','fox'])discover(id)
 solve('box',[5,2,7,3].flatMap((n,i)=>Array(n).fill(i)),true)
 assert.equal(s.done.length,Object.keys(puzzles).length)
 for(let key of Object.keys(notes))discover(key)
-visit('library');interact('shelf')
+visit('library');assert($('#spots').innerHTML.includes('way left-edge'));interact('shelf')
+assert.equal(new Set(volumes.flat().map((_,id)=>cover(id).split('style=')[1].split('>')[0])).size,30)
+assert(Object.keys(puzzles).every(id=>detail(id).length>0))
+for(const id of Object.keys(places)){scene(id);air(7.5)}
+visit('library');interact('write');assert.equal(modal.className,'folio');command('shelf-0')
 for(let i=0;i<30;i++){command('read-'+i);assert($('#content').innerHTML.includes(titleOf(i)[0]))}
 command('mark-2');assert(study.marks.includes(2));command('draft-2')
 $('#writing').value='Text mit W A S D';$('#writing').oninput();assert.equal(study.drafts[2],'Text mit W A S D')
@@ -92,3 +108,6 @@ console.log(s.done.length,'puzzles,',s.visited.length,'places,',s.seen.length,'d
 const saved=JSON.parse(data)
 assert.equal(saved.done.length,15)
 assert.equal(saved.chair,1)
+
+assert.equal(saved.sizes[5],90)
+assert(saved.mirrored[5]&&saved.visible[5])

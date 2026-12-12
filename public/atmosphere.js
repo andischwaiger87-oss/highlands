@@ -52,10 +52,17 @@ function mist(t,id){
   glow(X,Y,w*(.047+.12*c),h*(.015+.025*b),id==='cave'?'#78dfe7':id==='summit'?'#89b9e4':'#fffdf7',(.06+.13*c)*sin(PI*age))
  }
 }
+// The chimney sits just above the roof at (14.9%, 28.7%). Keep the base
+// anchored and let older smoke spread and drift left into the existing haze.
 function plume(t){
- for(let i=1;i<=25;i++){
-  let age=phase(t*.24+i*.04),swirl=.008*age*sin(t*1.6+age*7+i*.26)
-  glow(w*(.148+.066*age*age+swirl),h*(.28-.185*age),w*(.006+.026*age),h*(.016+.039*age),'#e9edf1',.21*(1-age))
+ for(let i=0;i<60;i++){
+  const [a,b,c]=weatherPoints[i],p=phase(t*(.14+.025*b)+a)
+  const curl=.014*p*sin(9*p-t*1.16)+.006*sin(14*p-t*.65)*p
+  const X=.149-.092*p*p+curl+(c-.5)*(.006+.027*p)
+  const Y=.287-.215*p+.015*p*sin(7*p+.8*t+a)
+  const r=(.005+.035*p)*(.78+.46*b)
+  const opacity=Math.min(1,p*22)*Math.pow(1-p,1.35)
+  glow(X*w,Y*h,r*w,r*h*1.85,i%4?'#f7f4ed':'#adb8c3',opacity*.32)
  }
 }
 function falls(t,id){
@@ -74,18 +81,19 @@ function falls(t,id){
  glow((x0-.045)*w,h*(top+drop),.076*w,.082*h,'#dafaff',.24+.085*sin(t*4))
 }
 function ember(t){
- ctx.save();ctx.globalCompositeOperation='lighter'
- for(let i=0;i<50;i++){
-  const [a,b,c]=weatherPoints[i],age=phase(t*(.37+c*.55)+b)
-  const X=(.141+.085*(a-.5)+sin(t*3+i)*.008*age)*w,Y=(.614-age*.158*c)*h
-  ctx.fillStyle=i%2?'#f88643':'#ffb545';ctx.globalAlpha=.9*(1-age)
-  ctx.fillRect(X,Y,1.7,2+3*c)
+ const warmth=.18+.025*sin(t*2.7)+.018*cos(t*4.5)
+ glow(.144*w,.56*h,h*.26,h*.25,'#ffa34d',warmth)
+ glow(.142*w,.55*h,w*.065,h*.095,'#ffb457',.19+.03*sin(t*4))
+ // Let sparks fade in and out instead of flashing when a particle recycles.
+ for(let i=0;i<14;i++){
+  const [a,b,c]=weatherPoints[i],p=phase(t*(.22+c*.18)+b)
+  const X=.144+.078*(a-.5)+.007*p*sin(t*2+i)
+  glow(w*X,h*(.58-p*(.09+.055*c)),h*.0019,h*.004,'#ffbe63',.68*sin(PI*p))
  }
- for(let i=1;i<13;i++){
-  let a=.45+.3*sin(t*(4+i*.4)+i)
-  glow(w*(.102+i*.006),h*(.614-.034*a),w*.009,h*(.018+.042*a),'#ff7210',a*.54)
+ for(let i=0;i<18;i++){
+  const p=phase(t*.31+i/18)
+  glow(w*(.141+.009*sin(p*9-.9*t)),h*(.53-.096*p),w*(.005+.019*p),h*.026,'#e4d6c6',.062*sin(p*PI))
  }
- ctx.restore()
 }
 function wings(t,id){
  const sky=id!=='wood'
