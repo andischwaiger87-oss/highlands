@@ -5,6 +5,15 @@ let data,previousSave
 function loadGame(){
 const context=vm.createContext({events,console,assert,performance:{now:()=>1},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data;if(k==='highlands.aster.1.previous')return previousSave},setItem(k,v){if(k==='highlands.aster.1')data=v;if(k==='highlands.aster.1.previous')previousSave=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
 for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','lines','voice/bank','voice','saves','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+// Validate the installed recordings separately from the no-audio game tests.
+const bank=vm.runInContext('({...voiceBank})',context)
+const lines=vm.runInContext('voiceLines()',context)
+for(const [id,file] of Object.entries(bank)){
+ assert(Object.hasOwn(lines,id),id)
+ assert.match(file,/^[a-zA-Z0-9_]+-[0-9a-f]{20}\.mp3$/)
+ assert(fs.statSync('public/voice/'+file).size>1500,file)
+}
+vm.runInContext('for(const id in voiceBank)delete voiceBank[id]',context)
 return context
 }
 const context=loadGame()
