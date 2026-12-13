@@ -1,0 +1,33 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {makeVoice} from './record.mjs'
+
+test('sample, interrupted recording, reuse and input checks',async t=>{
+ const dir=mkdtempSync(join(process.cwd(),'maeve-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const texts=[]
+ const options={voice:'testvoice1234567890',mode:'sample',key:'test',dir,send:async(url,params)=>{
+  assert.match(url,/^https:\/\/api\.elevenlabs\.io\/v1\/text-to-speech\/testvoice1234567890\?/)
+  assert.equal(params.headers['xi-api-key'],'test')
+  const {text}=JSON.parse(params.body)
+  assert.ok(text.trim())
+  texts.push(text)
+  return new Response('ID3'+'a'.repeat(1600))
+ }}
+ await assert.rejects(makeVoice({...options,key:''}),/API_KEY/)
+ await assert.rejects(makeVoice({...options,voice:'../bad'}),/Voice-ID/)
+ await assert.rejects(makeVoice({...options,send:async()=>new Response('error')}),/MP3/)
+ const bank=()=>JSON.parse(readFileSync(join(dir,'bank.js'),'utf8').replace('const voiceBank = ',''))
+ await makeVoice(options)
+ assert.deepEqual(Object.keys(bank()),['cup'])
+ assert.match(texts[0],/blaue Tasse/)
+ options.mode='story'
+ await assert.rejects(makeVoice({...options,send:async(...a)=>texts.length<3?options.send(...a):new Response('error',{status:429})}),/429/)
+ assert.deepEqual(Object.keys(bank()),['cup'])
+ await makeVoice(options)
+ assert.equal(texts.length,Object.keys(bank()).length)
+ assert.ok(bank().last_stay_tea && bank().ending_beyond_pip && bank().leaflet)
+ await makeVoice({...options,send:()=>assert.fail('cache')})
+})

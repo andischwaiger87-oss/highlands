@@ -368,7 +368,6 @@ const paragraph=t=>'<p>'+t+'</p>'
 function map(){
  panel('map','','','<div class="chart">'+Object.entries(places).map(([id,[name,img,a,b]])=>'<button class="pin '+(id===s.place?'current':'')+'" style="left:'+pct(a)+';top:'+pct(b)+'" data-do="travel-'+id+'"><span class="round">'+icon(accessible(id)?img:'lock')+'</span><span>'+name+'</span></button>').join('')+'</div><div class="mapfooter"><h2>Loch Aster</h2><span id="travel">Wähle ein Ziel für die Schnellreise.</span></div>','map')
 }
-const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Morgens schreibe ich am Fenster der Bibliothek. Abends lese ich, bis die Kerzen heruntergebrannt sind. Gestern Abend reichte das Wasser bis an die alte Steinmauer. Über dem See zog ein Licht seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Heute Morgen war das Ufer zwanzig Schritte weiter weg. Auf dem trockenen Grund stand ein Stein, den ich noch nie gesehen habe.'
 const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
 function keepsake(id){
  if(id==='portrait')return '<img class="miniature" src="img/portrait.webp" alt="">'

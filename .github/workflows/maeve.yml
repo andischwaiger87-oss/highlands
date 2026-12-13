@@ -1,0 +1,51 @@
+name: Maeve sprechen lassen
+on:
+  workflow_dispatch:
+    inputs:
+      voice_id:
+        description: ElevenLabs Voice-ID
+        required: true
+        type: string
+      mode:
+        description: Sprechprobe oder alle Spieltexte
+        type: choice
+        options: [sample, story]
+        default: sample
+  push:
+    branches: [main]
+    paths: [production/request.json]
+
+permissions:
+  contents: write
+concurrency:
+  group: maeve-recording
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - run: node --test production/record.test.mjs
+      - name: MP3 erzeugen
+        id: record
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          MAEVE_VOICE_ID: ${{ inputs.voice_id }}
+          MODE: ${{ inputs.mode || 'request' }}
+        run: node production/record.mjs "$MODE"
+      - name: Bereits erzeugte Aufnahmen für weitere Durchläufe sichern
+        if: always() && steps.record.outcome != 'skipped'
+        run: |
+          git add public/voice
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Maeves Aufnahmen aktualisieren"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

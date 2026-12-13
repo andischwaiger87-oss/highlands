@@ -5,7 +5,6 @@ spots.library=[
  [26,61,'chair','Im Sessel weiterlesen','continue'],[57,51,'pen','Schreibbuch','write'],
  [85,39,'moon','Traumregal','dreams'],[55,27,'star','Lichter vor dem Fenster','window',1]
 ]
-notes.window=['Zwei Fenster','Ein Stern klopft von draußen gegen die Scheibe. Ich hebe die Kerze und höre aus dem Dunkel ein leises Schnauben. Als die Scheibe beschlägt, zeichnet eine kleine Hand einen Kreis darin. Gerade groß genug, um hindurchzuschauen.']
 const studyKey='highlands.books.1'
 let study={read:[],last:0,marks:[],drafts:{}},shelfIndex=0,sourceTrack=null
 try{Object.assign(study,JSON.parse(localStorage.getItem(studyKey)))}catch{}

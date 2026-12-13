@@ -4,7 +4,7 @@ const node=()=>({style:{},dataset:{},focus(){},append(){},classList:{add(){},rem
 let data
 function loadGame(){
 const context=vm.createContext({events,console,assert,performance:{},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
-for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','lines','voice/bank','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 return context
 }
 const context=loadGame()
