@@ -6,8 +6,7 @@
 <meta name="theme-color" content="#131e1e">
 <title>Highlands · Das Schweigen des Sees</title>
 <link rel="icon" href="img/map.webp">
-<link rel="preload" href="img/glen.webp" as="image">
-<link rel="preload" href="img/maeve.webp" as="image">
+<link rel="preload" href="intro-start.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="presentation.css">
 </head>
@@ -16,7 +15,7 @@
  <div id="opShore" class="opScene" aria-hidden="true"><canvas width="1280" height="720"></canvas></div>
  <div id="opGlen" class="opScene" aria-hidden="true"><canvas width="1280" height="720"></canvas></div>
  <div id="filmName"><span>Highlands</span><strong>Das Schweigen des Sees</strong></div>
- <video id="openingVideo" playsinline muted hidden preload="none" aria-label="Loch Aster und das Cottage in den schottischen Highlands"></video>
+ <video id="openingVideo" playsinline muted poster="intro-start.webp" src="intro.mp4" preload="auto" aria-label="Loch Aster und das Cottage in den schottischen Highlands"></video>
  <div class="filmButtons"><button id="filmSound">Ton ein</button><button id="skipFilm">Überspringen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l11 7-11 7zM19 5v14"/></svg></button></div>
  <div id="filmTime" aria-hidden="true"></div>
 </section>

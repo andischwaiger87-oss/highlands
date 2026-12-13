@@ -12,7 +12,21 @@ async function run(){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<900})
    page.on('pageerror',err=>errors.push(String(err)))
    page.setDefaultTimeout(5000)
-   await page.goto(pathToFileURL(path.resolve('public/index.html')).href)
+   // Hold back the film to check the first paint on a slow connection.
+   let release
+   if(width===360){
+    const loading=new Promise(resolve=>{release=resolve})
+    await page.route('**/intro.mp4',async route=>{await loading;await route.continue()})
+   }
+   await page.goto(pathToFileURL(path.resolve('public/index.html')).href,{waitUntil:'domcontentloaded'})
+   if(release){
+    try{
+     await page.locator('#opening').waitFor()
+     assert.equal(await page.locator('.opScene:visible').count(),0)
+     assert(await page.locator('#opening').evaluate(el=>getComputedStyle(el,'::after').backgroundImage.includes('intro-start.webp')))
+    }finally{release()}
+    await page.waitForSelector('#opening.screening')
+   }
    if(width===1366){
     await page.waitForSelector('#opening.screening')
     assert.equal(await page.locator('#openingVideo').evaluate(el=>el.videoWidth),1920)

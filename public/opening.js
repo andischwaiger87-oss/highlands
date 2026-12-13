@@ -1,4 +1,3 @@
-const introFilm='intro.mp4'
 let openingActive=false,openingRun=0,openingSound=false,filmPlaying=false
 let openingTimer,openingClock=0,lastPaint=-1,openingBus
 function openingLabel(){
@@ -70,7 +69,7 @@ function showOpening(replay=false){
  skip.focus({preventScroll:true})
  openingLabel()
  openingClock=performance.now();lastPaint=-1
- stage.classList.remove('screening')
+ stage.classList.remove('screening','fallback')
  $('#filmName').style.opacity=0
  $('#filmTime').style.transform='scaleX(0)'
  $('#opGlen').style.opacity=0
@@ -83,19 +82,23 @@ function showOpening(replay=false){
   clearTimeout(openingTimer)
   v.onended=v.onplaying=v.onerror=v.onwaiting=null
   filmPlaying=false;v.pause();v.hidden=true
-  stage.classList.remove('screening');openingAudio()
+  stage.classList.remove('screening');stage.classList.add('fallback')
+  openingClock=performance.now();openingAudio()
  }
  const stalled=()=>{
   clearTimeout(openingTimer)
-  openingTimer=setTimeout(()=>filmPlaying?finishOpening():fallback(),3500)
+  openingTimer=setTimeout(()=>filmPlaying?finishOpening():fallback(),filmPlaying?4500:8500)
  }
  v.onplaying=()=>{
   if(run!==openingRun)return
+  if(!filmPlaying)openingClock=performance.now()
   clearTimeout(openingTimer);filmPlaying=true;v.hidden=false
   stage.classList.add('screening');openingAudio()
  }
  v.onended=finishOpening;v.onerror=fallback;v.onwaiting=stalled
- v.muted=!openingSound;v.hidden=false;v.src=introFilm
+ v.muted=!openingSound;v.hidden=false
+ if(v.error)v.load()
+ else if(v.currentTime>0)v.currentTime=0
  stalled()
  v.play().catch(()=>{
   if(run!==openingRun||!v.onerror)return
@@ -103,8 +106,10 @@ function showOpening(replay=false){
  })
 }
 function openingFrame(ms){
+ const movie=$('#openingVideo')
+ if(!filmPlaying&&!movie.hidden&&typeof movie.play==='function')return
  const seconds=Math.max(0,(ms-openingClock)/1000)
- const t=filmPlaying?$('#openingVideo').currentTime:seconds
+ const t=filmPlaying?movie.currentTime:seconds
  if(t>=15||seconds>=19)return finishOpening()
  if(ms-lastPaint<33)return
  lastPaint=ms

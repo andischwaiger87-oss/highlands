@@ -128,7 +128,7 @@
    retains its full frame, including on phones held vertically. */
 #opening{position:fixed;inset:0;z-index:5000;background:#081113;isolation:isolate;overflow:hidden;color:#fff4d8}
 #opening:before,#opening:after{content:'';position:absolute;inset:0;pointer-events:none}
-#opening:before{background:url(img/glen.webp) center/cover;filter:blur(24px) brightness(.36);scale:1.13}
+#opening:before{background:url(intro-start.webp) center/cover;filter:blur(24px) brightness(.36);scale:1.13}
 #opening:after{background:linear-gradient(transparent 46%,#081113b8 94%);z-index:2}
 .opScene{position:absolute;height:max(100%,56.25vw);width:max(100%,177.7778dvh);top:50%;left:50%;transform:translate(-50%,-50%);background:var(--art) center/100% 100%}
 .opScene canvas{width:100%;height:100%}
@@ -138,9 +138,10 @@
 #filmName span{display:block;font:600 clamp(11px,1vw,15px) Arial,sans-serif;letter-spacing:.5em;text-transform:uppercase;margin-bottom:12px}
 #filmName strong{font:normal clamp(32px,5.1vw,88px)/1.1 Georgia,serif;letter-spacing:-.02em;text-wrap:balance;display:block;padding:0 20px}
 #openingVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:3}
-#opening:not(.screening) #openingVideo{opacity:0}
-.screening .opScene{display:none}
-#opening.screening:after{z-index:3;background:linear-gradient(transparent 65%,#08111355 96%)}
+#opening:not(.fallback) .opScene{display:none}
+#opening:not(.fallback):after{background:url(intro-start.webp) center/contain no-repeat}
+#opening:not(.screening):not(.fallback) #openingVideo{opacity:0}
+#opening.screening:after{background:none}
 #opening #filmName{z-index:4;bottom:max(19%,80px);pointer-events:none}
 @media(max-aspect-ratio:3/4){
  #opening.screening #filmName{bottom:auto;top:calc(50% + 28.125vw + 3vh)}
