@@ -1,10 +1,10 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
 const nodes={},events={}
-const node=()=>({style:{},dataset:{},focus(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(kind,fn){events[kind]=fn}})
+const node=()=>({style:{},dataset:{},focus(){},pause(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(kind,fn){events[kind]=fn}})
 let data,previousSave
 function loadGame(){
 const context=vm.createContext({events,console,assert,performance:{now:()=>1},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data;if(k==='highlands.aster.1.previous')return previousSave},setItem(k,v){if(k==='highlands.aster.1')data=v;if(k==='highlands.aster.1.previous')previousSave=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
-for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','lines','voice/bank','voice','saves','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','lines','voice/bank','voice','saves','presentation','opening','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 // Validate the installed recordings separately from the no-audio game tests.
 const bank=vm.runInContext('({...voiceBank})',context)
 const lines=vm.runInContext('voiceLines()',context)
@@ -14,6 +14,15 @@ for(const [id,file] of Object.entries(bank)){
  assert(fs.statSync('public/voice/'+file).size>1500,file)
 }
 vm.runInContext('for(const id in voiceBank)delete voiceBank[id]',context)
+vm.runInContext(`
+assert(openingActive && $('#game').inert)
+const beforeOpening=s.min
+openingFrame(openingClock+8000)
+assert.equal($('#opGlen').style.opacity,1)
+if(s.place==='glen')events.keydown({key:'Escape',preventDefault(){}})
+else openingFrame(openingClock+15001)
+assert(!openingActive&&!$('#game').inert);assert.equal(beforeOpening,s.min)
+`,context)
 return context
 }
 const context=loadGame()
@@ -77,6 +86,12 @@ for(const id of ['bridge','boat']){
 }
 visit('glen')
 solve('dawn',orders.dawn)
+assert($('#content').innerHTML.includes('Sonnensplitter')&&$('#content').innerHTML.includes('pickup acquired'))
+assert.equal(keepsakes.length,19)
+for(const id of keepsakes)assert(pickup(id,false).includes('Im Rucksack'))
+menu();assert.equal(modal.className,'pauseMenu')
+command('replay');assert(openingActive);finishOpening();finishOpening();assert(!openingActive)
+
 visit('house');interact('rest');assert($('#content').innerHTML.includes('Bis morgen ruhen'))
 command('rest');assert.equal(opened,'sleep');assert($('#content').innerHTML.includes('nightClock'))
 assert.equal(JSON.parse(localStorage.getItem(key)).day,2)
@@ -306,9 +321,13 @@ for(let i=0;i<100;i++)musicMix(.05)
 assert(Math.abs($('#music').volume-.095*.43*.3)<.001)
 command('say-intro');assert(!currentVoice)
 discover('deer');assert.equal(currentVoice.id,'deer')
+assert($('#content').innerHTML.includes('In den Rucksack gelegt')&&newFinds.has('deer'))
 clips.at(-1).onended();assert(!currentVoice)
 discover('deer');assert(!currentVoice)
 assert($('#content').innerHTML.includes('say-deer'))
+assert(!$('#content').innerHTML.includes('In den Rucksack gelegt'))
+inventory();assert($('#content').innerHTML.includes('pocket fresh'));assert(!newFinds.size)
+discover('deer')
 command('say-deer');assert.equal(currentVoice.id,'deer')
 command('item-deer');assert(!currentVoice);assert($('#content').innerHTML.includes('say-deer'))
 scene('shore');interact('boat');assert(!currentVoice);assert($('#content').innerHTML.includes('say-locked_boat'))
@@ -346,7 +365,7 @@ console.log('Maeve playback, interruption, silence, mixing and epilogue variants
 previousSave=JSON.stringify(saved)
 data='{"place":"library","seen":'
 vm.runInContext(`
-assert(loadNotice);assert.equal(s.done.length,16)
+assert($('#toast').textContent.includes('Sicherung'));assert.equal(s.done.length,16)
 assert.equal(s.sizes[5],90);assert.equal(s.ending,'beyond')
 assert(!readProgress('{"place":"broken"}'))
 assert(!readProgress(JSON.stringify({...s,done:['<img>']})))

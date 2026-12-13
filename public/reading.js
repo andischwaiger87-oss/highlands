@@ -80,7 +80,7 @@ function beginScore(){
   $('#music').volume=1
  }catch{trackBus=null}
  const phrase=()=>{
-  if(sourceTrack||!s.sound||document.hidden||opened==='pool')return
+  if(openingActive||sourceTrack||!s.sound||document.hidden||opened==='pool')return
   const soft=['house','library'].includes(s.place)
   const chords=[[43,50,59,62],[40,47,55,62],[36,48,55,64],[38,50,57,62]]
   const notes=chords[bar%4],now=audio.currentTime+.12
@@ -104,7 +104,7 @@ function beginScore(){
  phrase();setInterval(phrase,8500)
 }
 function musicMix(dt){
- const el=$('#music'),quiet=opened==='pool'
+ const el=$('#music'),quiet=openingActive||opened==='pool'
  const level=quiet||document.hidden||!s.sound?0:(study.volume??.25)*.38*(modal.open&&!['music','voices'].includes(opened)?.43:1)*(currentVoice ? .30 : 1)
  if(scoreBus&&scoreBus.level!==(sourceTrack?0:level)){
   scoreBus.level=sourceTrack?0:level;scoreBus.gain.setTargetAtTime(scoreBus.level,audio.currentTime,.25)

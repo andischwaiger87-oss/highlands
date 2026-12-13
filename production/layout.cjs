@@ -1,0 +1,57 @@
+// Run against the local game with the installed Chrome browser. No game data
+// is uploaded. All test saves belong to temporary Playwright contexts.
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+async function run(){
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome'})
+ const errors=[]
+ try{
+  for(const [width,height] of [[320,640],[360,780],[412,892],[844,390],[1366,768]]){
+   const page=await browser.newPage({viewport:{width,height},hasTouch:width<900})
+   page.on('pageerror',err=>errors.push(String(err)))
+   page.setDefaultTimeout(5000)
+   await page.goto(pathToFileURL(path.resolve('public/index.html')).href)
+   await page.locator('#skipFilm').click()
+   assert(await page.locator('#opening').isHidden())
+   await page.locator('#top .menu').click()
+   await page.waitForSelector('.pauseMenu .resume')
+   const inspect=async name=>{
+    const report=await page.locator('#modal').evaluate(d=>{
+     const buttons=[...d.querySelectorAll('button')].map(b=>b.getBoundingClientRect()).filter(r=>r.width>0)
+     const overlap=buttons.some((r,i)=>buttons.slice(i+1).some(q=>Math.min(r.right,q.right)>Math.max(r.left,q.left)+2&&Math.min(r.bottom,q.bottom)>Math.max(r.top,q.top)+2))
+     return {overflow:d.scrollWidth-d.clientWidth,overlap}
+    })
+    if(report.overflow>1||report.overlap)errors.push([width,name,report])
+   }
+   await inspect('pause')
+   await page.locator('#modal [data-do="travel-library"]').click()
+   await page.evaluate(()=>readBook(3))
+   await inspect('book')
+   if(width<900){
+    const box=await page.locator('article').boundingBox()
+    assert(box.x>=16&&box.x+box.width<=width-16)
+    assert.equal(await page.locator('#content').evaluate(e=>getComputedStyle(e).display),'block')
+   }
+   for(const cmd of ['write','draft-free','journal','bag','voices','snapshots']){
+    await page.evaluate(action=>command(action),cmd)
+    await inspect(cmd)
+   }
+   await page.evaluate(()=>{scene('glen');discover('deer')})
+   await page.waitForSelector('.pickup.acquired')
+   await inspect('pickup')
+   await page.evaluate(()=>{closePanel();discover('deer')})
+   assert.equal(await page.locator('.pickup.acquired').count(),0)
+   await page.evaluate(()=>{inventory()})
+   await page.waitForSelector('.pocket.fresh')
+   await page.evaluate(()=>{menu();command('replay')})
+   await page.keyboard.press('Escape')
+   assert(await page.locator('#opening').isHidden())
+   console.log(width,height,'checked')
+   await page.close()
+  }
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

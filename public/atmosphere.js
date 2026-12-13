@@ -58,7 +58,7 @@ function plume(t){
  for(let i=0;i<60;i++){
   const [a,b,c]=weatherPoints[i],p=phase(t*(.14+.025*b)+a)
   const curl=.014*p*sin(9*p-t*1.16)+.006*sin(14*p-t*.65)*p
-  const X=.149-.092*p*p+curl+(c-.5)*(.006+.027*p)
+  const X=.149-(.092+.029*gust(t,.15))*p*p+curl+(c-.5)*(.006+.027*p)
   const Y=.287-.215*p+.015*p*sin(7*p+.8*t+a)
   const r=(.005+.035*p)*(.78+.46*b)
   const opacity=Math.min(1,p*22)*Math.pow(1-p,1.35)
@@ -122,7 +122,7 @@ function wings(t,id){
 function drift(t,id){
  for(let i=0;i<(id==='wood'?30:14);i++){
   const [a,b,c]=weatherPoints[i],age=phase(t*(.046+.056*c)+b)
-  let X=w*(a-.22+.52*age+.073*sin(t*.83+i)),Y=h*(-.03+1.14*age+.025*cos(t*2+i))
+  let X=w*(a-.22+.52*age+.073*sin(t*.83+i)+.034*gust(t,a)),Y=h*(-.03+1.14*age+.025*cos(t*2+i))
   if(id!=='wood'&&X>w*.33&&Y<h*.62)continue
   let l=h*(.003+.006*c)
   ctx.save();ctx.translate(X,Y);ctx.rotate(t*(1+c)+i)
@@ -181,6 +181,10 @@ function companions(t,id){
  }
 }
 function animateScene(t,id){
+ const night=s.min>=1230||s.min<360
+ const outside=['wood','glen','shore'].includes(id)
+ if(outside)hillWeather(t,id,night)
+ if(id==='library'||id==='house')hearthLight(t,id)
  if(id==='library'){
   for(const [u,v] of [[.145,.59],[.448,.43],[.466,.477],[.478,.485],[.81,.15]]){
    glow(w*u,h*v,h*.053,h*.086,'#ffb033',.29+.12*sin(14*t+u*50)+.04*cos(27*t))
@@ -195,7 +199,10 @@ function animateScene(t,id){
  if(id==='house'){ember(t);return}
  mist(t,id)
  if(id==='glen')plume(t)
- if(['wood','glen','shore'].includes(id)){sunbeams(t,id);drift(t,id);wings(t,id)}
+ if(outside){
+  if(!night){sunbeams(t,id);wings(t,id)}
+  drift(t,id)
+ }
  if(id==='wood'||id==='cave')falls(t,id)
  if(id==='isle'||id==='summit')northernLights(t,id)
  if(id==='isle'&&done('tower'))crescent(t)
@@ -220,4 +227,65 @@ function crescent(t){
  ctx.fillStyle='#cedef3';ctx.fill()
  if(flash)glow(0,r*.13,r*1.7,r*1.7,'#88fff9',.85)
  ctx.restore()
+}
+
+// A passing gust crosses the hillside before it reaches the foreground.
+function gust(t,u){
+ return .38*sin(t*.81-u*6)+.24*sin(t*1.72-u*11)+.54*Math.pow(.5+.5*cos(t*.57-u*4),4)
+}
+function hillWeather(t,id,night){
+ const breeze=gust(t,.4)
+ if(!night){
+  ctx.save()
+  const lane=phase(t/32)*1.8-.4
+  ctx.translate(w*lane,h*.37);ctx.rotate(-.16)
+  const shade=ctx.createLinearGradient(-w*.38,0,w*.38,0)
+  shade.addColorStop(0,'#1d334900');shade.addColorStop(.39,'#182c4536')
+  shade.addColorStop(.6,'#28354521');shade.addColorStop(1,'#21345300')
+  ctx.fillStyle=shade;ctx.fillRect(-w*.38,-h*.6,w*.76,h*1.4);ctx.restore()
+ }else{
+  // Resting clusters light up in succession, close to the ground.
+  for(let i=0;i<24;i++){
+   const [a,b,c]=weatherPoints[70+i],p=sin(t*(1+c)+i*13)
+   if(p<.25)continue
+   const X=w*(a+.021*sin(t*.6+i)),Y=h*(.57+.26*b+.03*cos(.96*t+i))
+   glow(X,Y,10,10,'#f3d87c',.52*p*p)
+   glow(X,Y,2,2,'#fff6bb',p)
+  }
+ }
+ if(id==='glen'){
+  for(const u of [.192,.296])glow(w*u,h*.508,w*.027,h*.052,'#ffb950',(.26+.04*sin(t*4+u*40))*(night?2:.78))
+ }
+ // Seed heads are rooted along both sides of the trail.
+ ctx.save();ctx.lineCap='round'
+ const count=lowEffects?38:94
+ for(let i=0;i<count;i++){
+  const [a,b,c]=weatherPoints[105+i]
+  const u=i%2?.02+.30*a:.72+.29*a
+  const v=.78+.25*b+.028*sin(u*30)
+  const X=w*u,Y=h*v,L=h*(.018+.056*c)*(.68+b*.52)
+  const pressure=gust(t,u)+.15*sin(t*3+i)+breeze*.27
+  const lean=L*(.5-a+.52*pressure),tip=Y-L+Math.abs(lean)*.23
+  ctx.globalAlpha=(.28+.5*c)*(night?.44:1)
+  ctx.strokeStyle=id==='wood'?'#6c8139':i%4?'#a69849':'#64462f';ctx.lineWidth=Math.max(.65,L*.022)
+  ctx.beginPath();ctx.moveTo(X,Y);ctx.quadraticCurveTo(X+lean*.19,Y-L*.7,X+lean,tip);ctx.stroke()
+  ctx.strokeStyle=id==='wood'?'#b8badd':i%4?'#e4be71':'#db86a7';ctx.lineWidth=Math.max(1,L*.045)
+  ctx.beginPath();ctx.moveTo(X+lean,tip);ctx.lineTo(X+lean*1.2,tip-L*.115);ctx.stroke()
+ }
+ ctx.restore()
+}
+function hearthLight(t,id){
+ const library=id==='library'
+ const x0=library?.564:.49,y0=library?.28:.382
+ const strength=.5+.23*sin(.46*t)+.18*cos(.71*t)
+ glow(w*x0,y0*h,w*.19,h*.25,'#ffc980',.16*strength)
+ for(let i=0;i<22;i++){
+  const [a,b,c]=weatherPoints[176+i],p=phase(b+t*(.034+.022*c))
+  const X=(x0+(a-.5)*.32+.019*sin(t*.85+i))*w,Y=(y0+.39-.38*p)*h
+  glow(X,Y,1.3+2*c,1.3+2*c,'#fff2bb',.86*sin(p*PI)*strength)
+ }
+ if(!library){
+  // Firelight on the wooden floor beyond the hearth.
+  glow(w*.16,h*.77,w*.18,h*.073,'#ff962c',.13+.018*cos(4.5*t)+.022*sin(2.7*t))
+ }
 }

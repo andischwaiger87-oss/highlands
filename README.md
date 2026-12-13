@@ -57,3 +57,9 @@ Der Workflow speichert MP3s in `public/voice` und aktualisiert nach einem vollst
 Das Spiel hält auch den vorigen intakten Spielstand im Browser. Bei einem beschädigten Hauptspeicherstand versucht es, diesen Stand zu laden. Über „Spielstand sichern“ im Menü kannst du eine JSON-Datei herunterladen und auf einem anderen Gerät nach Bestätigung laden. Lesezeichen und eigene Texte gehören nicht zu dieser Datei. Im Schreibbuch kannst du alle eigenen Texte als Textdatei herunterladen.
 
 Am Sternentor zeigt „Ein Blick nach Hause“ die eigene Einrichtung. Eine von sechs Erinnerungen richtet sich nach Maeves Erlebnissen, Möbeln und Lesezeichen. Du kannst direkt ins Cottage zurückkehren, ohne eine endgültige Wahl zu treffen.
+
+## Vorspann und neue Funde
+
+Der [Krea-Prompt mit den beiden Originalbildern](KREA.md) enthält auch die Schritte zum Austausch des Vorspanns. Beim Laden kannst du „Ton ein“ oder „Überspringen“ wählen. Escape beendet den Vorspann. Im Menü lässt er sich erneut ansehen.
+
+Bei einem neuen Fund bestätigt eine Animation den Zugang. Der goldene Punkt am Rucksack bleibt bis zum Öffnen sichtbar. Bereits betrachtete Gegenstände werden beim erneuten Besuch nicht ein zweites Mal als Fund gemeldet.

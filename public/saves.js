@@ -92,6 +92,7 @@ function downloadProgress(){
 }
 function restoreProgress(){
  if(!pendingProgress||opened!=='confirmLoad')return
+ newFinds.clear();$('#bottom').classList.remove('unpacked')
  s=pendingProgress;pendingProgress=null
  migrateProgress()
  $('#music').muted=!s.sound
