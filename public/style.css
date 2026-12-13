@@ -183,9 +183,8 @@ b{color:var(--gold)}
 @media(max-width:600px){#place{max-width:65vw}.crest{flex-shrink:0}#location{font-size:20px}.marker small{display:none}.eyebrow{letter-spacing:.08em}#bottom .round{width:39px;height:39px}#bottom svg{width:20px;height:20px}}
 
 #hero:not(.moving) #figure{animation:breathe 4.6s ease-in-out infinite}
-@keyframes breathe{50%{translate:0 -.35%}}
-#hero.moving:before{animation:contact .41s ease-in-out infinite}
-@keyframes contact{50%{opacity:.68;scale:.92}}
+@keyframes breathe{50%{scale:1.002 1.003}}
+#hero.moving:before{opacity:var(--contact,1);scale:var(--contact,1) 1}
 #people img[alt^="Pip"]{animation:appear .9s,hovering 3.2s ease-in-out infinite}
 @keyframes hovering{50%{translate:0 -4%}}
 

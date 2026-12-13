@@ -188,3 +188,20 @@ button.pickup:disabled{opacity:1;cursor:default}
  #figure,#people{transition:filter 1.8s linear}
 }
 @keyframes momentGlint{from{opacity:.6}to{filter:drop-shadow(0 0 4px #ffcd7d);scale:1.13}}
+
+/* The sockets sit on the relevant detail from the landscape. */
+.fitting .setting{position:relative;margin:16px 0}
+.setting .closeup{aspect-ratio:2.6;margin:0}
+.imprints{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:18px;background:linear-gradient(transparent,#090c0eb8)}
+.imprint{display:grid;justify-items:center;align-content:center;gap:4px;color:#ffe9b5;font:16px Georgia,serif}
+.imprint small{background:#112023e8;padding:2px 8px;border-radius:4px}
+.imprint>svg,.imprint .relic{width:clamp(48px,8vh,78px);height:clamp(48px,8vh,78px);border:1px dashed #fff3bf;border-radius:50%;background-color:#0f1b1ed9}
+.imprint>svg{padding:10px;stroke-width:1}
+.imprint.set .relic{border:2px solid #ffd484;box-shadow:0 0 16px #f4cb8080;animation:seatKey .42s ease-out}
+@keyframes seatKey{from{transform:translateY(-8px) rotate(18deg) scale(1.27)}}
+#fitResult{color:var(--gold);font:17px/1.35 Georgia,serif}
+.kit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(99px,100%),1fr));gap:7px;margin:12px 0}
+.tryItem{padding:8px 4px;display:grid;justify-items:center;align-content:center;gap:5px;border:1px solid #ebc78661;border-radius:8px;background:radial-gradient(ellipse at top,#503d2c,#201b16);font:15px/1.2 Georgia,serif;min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.tryItem:hover,.tryItem:focus-visible{color:var(--gold);border-color:var(--gold)}
+.tryItem>*:first-child{width:52px;height:52px;object-fit:contain}
+@media(max-width:500px){.setting .closeup{aspect-ratio:2.12}.imprint small{font-size:12px}.kit{grid-template-columns:repeat(3,minmax(0,1fr))}.tryItem{font-size:14px}}

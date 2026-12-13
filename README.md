@@ -26,6 +26,9 @@ Sarah spricht Maeve auf Deutsch. Unter „Maeves Stimme“ kannst du ihre Erzäh
 - Über „In den Rucksack legen“ nimmst du einen Fund mit. Wenn du ihn liegen lässt, merkt sich das Tagebuch den Fundort und ein Rucksacksymbol markiert die Stelle. Gelöste Rätsel bleiben gelöst.
 - WASD oder Pfeiltasten bewegen Maeve in acht Richtungen. Der Gang hat acht Phasen, beim Drehen sind 16 Blickwinkel möglich. Halte die Umschalttaste zum Beschleunigen. E wählt ein nahes Ziel aus.
 - Auf der Karte erscheinen nur Orte, die Maeve in diesem Spiel besucht hat. Wohnstube und Bibliothek teilen sich den Cottage-Marker. Nach dem ersten Besuch der Bibliothek öffnet er die Raumauswahl.
+- Tippe auf eine freie Wasserfläche. Folge den Wellen und achte darauf, was nach dem letzten Sprung antwortet. Auch wer sich einer verborgenen Spur nähert und kurz stehen bleibt, kann sie entdecken.
+- Wähle an Toren oder Fassungen einen passenden Gegenstand im Rucksack aus. „Holen“ führt zu einem liegen gelassenen Fund. Nach dem Einpacken führt die Rückkehr zum Mechanismus. Bereits gelöste Rätsel bleiben zugänglich.
+- Unter „Musik & Effekte“ regelst du Schritte und Interaktionen unabhängig von Musik und Sprache.
 - M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster oder öffnet das Menü.
 - Beschriftete goldene Wegweiser führen in andere Bereiche. Im Cottage kannst du mit dem Regler unter dem Fernrohr von der Insel zum Gipfel schwenken.
 - Wähle im Cottage „Einrichten“. Tippe eines von 14 Stücken an und ziehe es im Raum an seinen Platz. Die Leiste lässt sich seitlich scrollen. Du kannst Stücke wegstellen, spiegeln und von 60 bis 140 Prozent skalieren. Für Teppich und Sessel gibt es jeweils drei Varianten. „Verwerfen“ stellt den Zustand beim Öffnen wieder her, „Fertig“ oder Esc übernimmt deine Einrichtung.

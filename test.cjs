@@ -4,7 +4,7 @@ const node=()=>({style:{},dataset:{},querySelector(k){return this[k]??=node()},f
 let data,previousSave
 function loadGame(){
 const context=vm.createContext({events,console,assert,performance:{now:()=>1},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data;if(k==='highlands.aster.1.previous')return previousSave},setItem(k,v){if(k==='highlands.aster.1')data=v;if(k==='highlands.aster.1.previous')previousSave=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
-for(const f of ['story','books','reading','atmosphere','valley','wildlife','nature','ground','movement','cottage','threshold','lines','voice/bank','voice','saves','presentation','opening','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+for(const f of ['story','books','reading','atmosphere','valley','wildlife','nature','ground','foley','exploration','movement','cottage','threshold','lines','voice/bank','voice','saves','presentation','opening','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 // Validate the installed recordings separately from the no-audio game tests.
 const bank=vm.runInContext('({...voiceBank})',context)
 const lines=vm.runInContext('voiceLines()',context)
@@ -30,6 +30,16 @@ vm.runInContext(`
 function solve(id,moves,verify=false){
  closePanel();let spot=spots[s.place].findIndex(row=>row[4]===id);assert(spot>=0,id);approach(spot)
  for(let i=0;i<175&&target;i++)frame(previous+40)
+ if(fittings[id]){
+  assert.equal(opened,'lock-'+id)
+  command('unlock-'+id);assert.equal(opened,'lock-'+id)
+  for(const key of fittings[id][2]){
+   assert(s.packed.includes(key),key)
+   command('fit-'+key)
+   assert(readProgress(localStorage.getItem('highlands.aster.1')).fitted.includes(key))
+  }
+  command('unlock-'+id)
+ }
  assert.equal(opened,id,id);assert($('#content').innerHTML.includes('closeup'),id)
  for(let m of moves)command('move-'+m)
  if(verify)command('verify')
@@ -128,6 +138,10 @@ visit('shore');solve('bridge',[1,3,0,1,2,3,1]);assert(!canTravel('wood'))
 command('passage-bridge');assert.equal(s.place,'wood')
 solve('circle',[0,3,5,6,9,11,14])
 assert.equal(objective()[0],'leaflet')
+command('take-circle')
+command('write')
+assert(!$('#content').innerHTML.includes('data-do="shelf"'))
+command('shelf');assert.equal(opened,'write');assert(!canReadLeaf())
 visit('house');interact('@library');assert.equal(s.place,'library');interact('shelf');command('read-3')
 assert($('#content').innerHTML.includes('Gefaltetes Blatt'))
 command('leaflet');assert(seen('leaflet'));assert(!frameReady())
@@ -135,12 +149,14 @@ visit('wood');solve('spiral',[0,1,1,2,2,2],true)
 interact('unicorn');assert(seen('unicorn'))
 visit('shore');solve('boat',[0,2,4,2,0,2]);command('passage-boat');assert.equal(s.place,'isle')
 solve('tower',latin.flat().flatMap((n,i)=>Array(n).fill(i)),true)
+command('take-tower')
 solve('dial',[0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],true)
-solve('arch',orders.arch)
+solve('arch',orders.arch);command('take-arch')
 visit('wood');interact('falls');assert.equal(s.place,'cave');interact('alien');assert(seen('alien'));visit('glen')
 assert(!$('#people').innerHTML.includes('Pip'));assert(!meetingReady())
 visit('house');assert(frameReady());solve('frame',orders.frame);assert(seen('portrait'));assert(meetingReady())
 visit('glen');assert($('#people').innerHTML.includes('Pip'));interact('reunion');assert(seen('reunion'));visit('cave');solve('pool',echo.slice().reverse())
+command('take-pool')
 solve('door',[0,0,1,1,1,1,2,3,3,3,4,4,4],true)
 command('passage-door');assert.equal(s.place,'summit');solve('sky',[0,4,6,8,10,11,12,13,14,16,18,20,24],true)
 solve('heart',orders.heart)
@@ -167,7 +183,7 @@ for(const v of ['stay','beyond']){
 
 visit('isle')
 solve('knight',[1,8,19,22,15,6,3,14,23,16,5,2,9,18,21,10,7,0,11,20,17,24,13,4])
-visit('house');interact('box');command('verify');assert(!done('box'))
+visit('house');interact('box');command('verify');assert(!done('box'));command('pip');command('assist');assert(!done('box'))
 for(const id of ['owl','raven','deer','fox'])discover(id)
 solve('box',[5,2,7,3].flatMap((n,i)=>Array(n).fill(i)),true)
 assert.equal(s.done.length,Object.keys(puzzles).length)
@@ -507,3 +523,44 @@ command('reset');command('restart');checkStart()
 assert.deepEqual(readProgress(localStorage.getItem(key)).visited,['glen'])
 `,loadGame())
 console.log('First arrivals, Cottage rooms, portal gates and new-game travel reset OK')
+
+data=previousSave=null
+vm.runInContext(`
+function arrive(){
+ for(let i=0;target&&i<200;i++)frame(previous+32)
+ assert(!target)
+}
+win('dawn');closePanel();interact('@shore');interact('bridge')
+assert.equal(opened,'lock-bridge')
+assert($('#content').innerHTML.includes('fetch-dawn'))
+command('fit-dawn');command('unlock-bridge');assert.equal(opened,'lock-bridge')
+command('fetch-dawn');arrive()
+assert.equal(s.place,'glen')
+const fx=[],originalFoley=foley
+foley=(kind,item)=>fx.push([kind,item])
+currentVoice={id:'dawn'}
+command('take-dawn');command('take-dawn')
+assert.deepEqual(fx,[['pack','dawn']])
+currentVoice=null;foley=originalFoley
+command('retrace');arrive()
+assert.equal(opened,'lock-bridge')
+command('fit-dawn');command('unlock-bridge')
+assert.equal(opened,'bridge')
+closePanel()
+const before=s.min
+assert(skipStone(44,55));assert(!skipStone(7,84))
+valley.t+=.9;air(valley.t)
+assert(glimpse);assert.equal(s.min,before)
+scene('glen');assert.equal(skips.length,0)
+x=67;y=77;noticeNearby(1.2);assert(glimpse)
+x=50;y=90;go(14,86);arrive();assert(tracks.length>0&&tracks.length<=12)
+scene('house');assert(!tracks.length)
+approach(spots.house.findIndex(sp=>sp[4]==='scope'));arrive()
+assert.equal(gait.heading,0)
+closePanel()
+s.done.push('bridge','circle');scene('wood')
+assert.equal(canReadLeaf(),false)
+interact('unicorn');closePanel();scene('house');interact('box')
+command('pip');command('assist');assert(!done('box'))
+`,loadGame())
+console.log('Retrieval, sound during narration, footprints, sight lines, skipping stones and clue gates OK')

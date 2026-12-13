@@ -35,12 +35,15 @@ function packFind(id){
  button.querySelector('.stow').innerHTML=icon('bag')+icon('check')
  const leave=$('#leaveFind')
  if(leave){
-  leave.textContent=leave.dataset.next
+  if(returnTrip?.item===id){
+   leave.dataset.do='retrace'
+   leave.textContent='Zurück · '+fittings[returnTrip.id][0]
+  }else leave.textContent=leave.dataset.next
   leave.classList.add('gold')
  }
  save()
  markers()
- if(!currentVoice){tone(523.25,.25,.05);tone(783.99,.43,.045,.12)}
+ foley('pack',id)
 }
 function menu(){
  const entry=(id,symbol,label)=>act(id,icon(symbol)+'<span>'+label+'</span>','option')
@@ -54,7 +57,7 @@ function menu(){
   (canTravel('library')?entry('travel-library','books','Bibliothek'):'')+
   entry('journal','book','Tagebuch')+entry('write','pen','Schreibbuch'))
  const preferences=group('Spiel & Klang',entry('sound',s.sound?'sound':'mute',s.sound?'Ton aus':'Ton ein')+entry('voices','voice','Maeves Stimme')+
-  entry('music','music','Musik')+entry('help','controls','Steuerung')+
+  entry('music','music','Musik & Effekte')+entry('help','controls','Steuerung')+
   entry('replay','film','Intro ansehen')+entry('snapshots','save','Spielstand sichern'))
  const footer='<div class="menuFoot"><div class="saveState">'+icon(persistent?'check':'warning')+saveSummary()+'</div>'+act('reset','Neues Spiel','resetLink')+'</div>'
  panel('menu','','',header+'<div class="menuPanel">'+resume+travel+preferences+footer+'</div>','pauseMenu')

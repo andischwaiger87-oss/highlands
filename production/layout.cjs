@@ -127,6 +127,19 @@ async function run(){
    assert.equal(await page.locator('.pickup.acquired').count(),0)
    await page.evaluate(()=>{inventory()})
    await page.waitForSelector('.pocket.fresh')
+   await page.evaluate(()=>{scene('glen');win('dawn');scene('shore');interact('bridge')})
+   await inspect('missing key')
+   await action('fetch-dawn')
+   await page.waitForSelector('[data-do="take-dawn"]')
+   await action('take-dawn')
+   await action('retrace')
+   await page.waitForSelector('[data-do="fit-dawn"]')
+   await action('fit-deer')
+   await inspect('wrong fit')
+   await action('fit-dawn')
+   await inspect('key placed')
+   await action('unlock-bridge')
+   assert.equal(await page.evaluate(()=>opened),'bridge')
    await page.evaluate(()=>{menu();command('replay')})
    await page.keyboard.press('Escape')
    assert(await page.locator('#opening').isHidden())
@@ -150,6 +163,28 @@ async function run(){
    await page.evaluate(()=>{s.done=['bridge','boat','spiral','door'];s.visited=Object.keys(places);map()})
    assert.equal(await page.locator('.pin').count(),7)
    await inspect('full map')
+   if(width===1366){
+    // Render the actual foley graph, measuring energy independently of the score.
+    const levels=await page.evaluate(async()=>{
+     const live=audio,bus=master,voice=currentVoice
+     const samples=[]
+     try{
+      for(const [speaking,volume] of [[false,.8],[true,.8],[false,0]]){
+       const offline=new OfflineAudioContext(2,44100,44100)
+       audio=offline;master=offline.createGain();master.gain.value=.45;master.connect(offline.destination)
+       currentVoice=speaking?{id:'dawn'}:null
+       study.effects=volume
+       foley('pack','dawn')
+       audio=live;master=bus;currentVoice=voice
+       const data=(await offline.startRendering()).getChannelData(0)
+       samples.push(Math.sqrt(data.reduce((sum,v)=>sum+v*v,0)/data.length))
+      }
+     }finally{audio=live;master=bus;currentVoice=voice;study.effects=.8}
+     return samples
+    })
+    console.log('Pickup levels',levels)
+    assert(levels[0]>levels[1]&&levels[1]>.0001&&levels[2]===0)
+   }
    console.log(width,height,'checked')
    await page.close()
   }

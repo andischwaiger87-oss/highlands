@@ -20,7 +20,7 @@ function marginNote(){
  return ''
 }
 function canReadLeaf(){
- return seen('leaflet')||(done('circle')&&done('desk'))
+ return seen('leaflet')||(canTravel('library')&&done('circle')&&done('desk'))
 }
 function leaflet(){
  if(!canReadLeaf())return

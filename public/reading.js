@@ -21,6 +21,7 @@ function cover(id){
  return '<span class="binding" style="background-image:url(img/volumes'+sheet+'.webp);background-position:'+x+'% '+y+'%"><strong>'+title+'</strong>'+(study.marks.includes(id)?'<i aria-label="Lesezeichen"></i>':'')+'</span>'
 }
 function shelf(index=shelfIndex){
+ if(!canTravel('library'))return
  shelfIndex=index
  const tabs=[...shelves,'Lesezeichen'].map((name,i)=>act('shelf-'+i,name,'chip '+(i===index?'active':''))).join('')
  const ids=index===5?study.marks:volumes[index].map((_,i)=>6*index+i)
@@ -28,6 +29,7 @@ function shelf(index=shelfIndex){
  panel('shelf','30 kurze Werke · '+study.read.length+' geöffnet','Maeves Bibliothek','<div class="row">'+tabs+'</div><div class="volumes">'+(cards||paragraph('Öffne ein Buch und setze dein erstes Lesezeichen.'))+'</div>'+buttons(act('write',icon('pen')+'Schreibbuch'),act('read-'+study.last,'Weiterlesen')),'bookcase')
 }
 function readBook(id){
+ if(!canTravel('library'))return
  const [title,genre,body,prompt]=titleOf(id)
  study.last=id
  if(!study.read.includes(id))study.read.push(id)
@@ -41,7 +43,7 @@ function readBook(id){
 function drafts(){
  const ids=Object.keys(study.drafts).filter(id=>study.drafts[id]?.trim())
  const menu=tag('Loch Aster · Tag '+s.day)+'<h1>Maeves Schreibbuch</h1>'+paragraph('Meine Geschichten beginnen oft mit einer einzigen Zeile. Manchmal schreibe ich nur auf, was ich vor dem Aufwachen noch gesehen habe.')+
-  '<div class="paperlinks">'+(canReadLeaf()?act('read-3',icon('book')+'Die Tür im Regen'):'')+act('draft-free',icon('pen')+'Freie Notiz')+act('draft-dream',icon('moon')+'Traumtagebuch')+act('shelf',icon('book')+'Zum Bücherregal')+'</div>'
+  '<div class="paperlinks">'+(canTravel('library')&&canReadLeaf()?act('read-3',icon('book')+'Die Tür im Regen'):'')+act('draft-free',icon('pen')+'Freie Notiz')+act('draft-dream',icon('moon')+'Traumtagebuch')+(canTravel('library')?act('shelf',icon('book')+'Zum Bücherregal'):'')+'</div>'
  const list=ids.map(id=>act('draft-'+id,draftTitle(id)+'<span>›</span>','leaflink')).join('')
  const pages=tag('Eigene Texte · '+ids.length)+'<h2>Meine Seiten</h2>'+(list?'<div class="saved-list">'+list+'</div>'+buttons(act('export','Alle Texte herunterladen')):'<blockquote>Der Regen lässt nach. Auf dem Fenstersims liegen zwei Federn, eine weiße und eine, die ich nur im Dunkeln sehen kann …</blockquote>'+paragraph('Schreibe die erste Zeile in deine freie Notiz oder antworte auf eine Frage aus einem Buch.'))+'<p class="fine">Nur in diesem Browser gespeichert. Eigene Texte bleiben bei einem neuen Spiel erhalten.</p>'
  panel('write','','','<section>'+menu+'</section><section>'+pages+'</section>','folio')
@@ -53,7 +55,7 @@ function writeDraft(id){
  draftSource=id
  const fromBook=!isNaN(Number(id))
  const prompt=fromBook?titleOf(+id)[3]:id==='dream'?'Was war das letzte Bild vor dem Aufwachen?':'Was möchtest du festhalten?'
- const intro='<section>'+tag('Schreibbuch · Tag '+s.day)+'<h1>'+draftTitle(id)+'</h1><blockquote>'+prompt+'</blockquote>'+buttons(act('write','Zum Schreibbuch'),fromBook?act('read-'+id,'Zum Text'):'',act('export','Texte herunterladen'))+'</section>'
+ const intro='<section>'+tag('Schreibbuch · Tag '+s.day)+'<h1>'+draftTitle(id)+'</h1><blockquote>'+prompt+'</blockquote>'+buttons(act('write','Zum Schreibbuch'),fromBook&&canTravel('library')?act('read-'+id,'Zum Text'):'',act('export','Texte herunterladen'))+'</section>'
  const page='<section>'+tag(icon('pen')+'Manuskript')+'<textarea aria-label="Dein Text" id="writing" placeholder="Hier schreiben …"></textarea><div class="fine" id="saved" role="status">Automatische Speicherung in diesem Browser</div></section>'
  panel('draft','','',intro+page,'folio manuscript')
  const input=$('#writing')
@@ -217,13 +219,17 @@ function musicMix(dt){
 }
 function music(){
  const el=$('#music')
- panel('music','Klang im Glen','Musik',paragraph('Die Musik folgt Maeve durch das Tal. Während sie spricht, wird sie leiser. Am Klangbecken verstummt sie.')+
+ panel('music','Klang im Glen','Musik & Effekte',paragraph('Die Musik folgt Maeve durch das Tal. Während sie spricht, wird sie leiser. Am Klangbecken verstummt sie.')+
  '<p class="fine">Eigene Musik auswählen, um den Soundtrack bis zum Neuladen zu ersetzen. Die Dateien bleiben auf deinem Gerät.</p>'+
  '<input type="file" id="song" multiple accept="audio/*" aria-label="Musikdateien auswählen"><p id="track"></p><label>Musiklautstärke <input id="volume" type="range" min="0" max="1" step=".01"></label>'+
+ '<label class="vsetting">Schritte & Interaktionen <input id="effects" type="range" min="0" max="1" step=".01"></label>'+
  buttons(sourceTrack?act('play',el.paused?'Abspielen':'Pause'):'',playlist.length>1?act('skip','Nächster Titel'):'',sourceTrack?act('original','Spielmusik'):'',primary('close','Zum Spiel')))
  $('#track').textContent=sourceTrack?(trackIndex+1)+' / '+playlist.length+' · '+playlist[trackIndex].name:'Spielmusik · '+cueTitle()
  $('#volume').value=study.volume??.25
  $('#volume').oninput=e=>{study.volume=+e.target.value;saveStudy()}
+ $('#effects').value=effectVolume()
+ $('#effects').oninput=e=>{study.effects=+e.target.value;saveStudy()}
+ $('#effects').onchange=()=>foley('pack','circle')
  $('#song').onchange=e=>{
   if(!e.target.files.length)return
   playlist=Array.from(e.target.files)

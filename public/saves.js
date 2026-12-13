@@ -27,6 +27,8 @@ function readProgress(raw){
    if(!list(v.packed,id=>found.includes(id))||new Set(v.packed).size!==v.packed.length)return null
    state.packed=v.packed
   }
+  // Unrecognized insertions never invalidate an otherwise playable save.
+  if(Array.isArray(v.fitted))state.fitted=state.packed.filter(id=>v.fitted.includes(id)&&Object.values(fittings).some(row=>row[2].includes(id)))
   if(point(v.position))state.position=v.position
   if(v.ending==='stay'||v.ending==='beyond'){
    if(!v.done.includes('heart')||!v.seen.includes('leaflet'))return null

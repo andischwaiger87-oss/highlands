@@ -44,7 +44,7 @@ const tag=t=>'<div class="eyebrow">'+t+'</div>'
 const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
 const key='highlands.aster.1'
 function fresh(){
- return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],moments:[],visited:['glen'],boards:{},chair:0,rug:0,
+ return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],fitted:[],moments:[],visited:['glen'],boards:{},chair:0,rug:0,
  objects:[[33,83],[46,86],[78,80],[62,76],[40,85]],visible:[1,1,1,1,1]}
 }
 let persistent=true,loadNotice=''
@@ -197,6 +197,12 @@ function markers(){
 const floor=()=>({glen:63,house:79,library:84,shore:71,wood:67,isle:67,cave:70,summit:72})[s.place]
 function scene(id,initial=false){
  if(!accessible(id)){toast(places[id][4]);return}
+ if(!initial&&id!==s.place){
+  if(indoor()||id==='house'||id==='library')foley('wood')
+  else if(id==='isle'||s.place==='isle')foley('splash')
+  else if(id==='cave'||s.place==='cave')foley('stone')
+ }
+ skips.length=tracks.length=0;returnTrip=null
  closePanel();target=null;releaseInput();s.place=id
  if(!s.visited.includes(id))s.visited.push(id)
  if(!initial){s.min+=9;if(s.min>=1440){s.day++;s.min%=1440}}
@@ -227,7 +233,7 @@ function position(){
  world.style.left=-pan+'px'
  world.style.top=-panY+'px'
  hero.style.left=pct(x);hero.style.top=pct(y)
- let size=s.place==='library'?55+(y-89)*.55:s.place==='house'?49+(y-78)*.52:17+(y-floor())*1.04
+ let size=actorHeight()
  hero.style.height=pct(size)
  hero.style.zIndex=s.place==='house'?Math.round(y*10):1
 }
@@ -255,7 +261,7 @@ function approach(i){
  const spot=spots[s.place][i]
  if(!spot||!available(spot)||building||modal.open)return
  go(...approachPoint(spot),spot)
- tone(440)
+ foley('dial')
 }
 function closestSpot(limit=Infinity){
  let closest=null
@@ -304,7 +310,7 @@ function air(t){
   }
   ctx.shadowBlur=0
  }
- drawMoment(id)
+ drawTracks();waterPlay();drawMoment(id)
 }
 // Reduce only the resolution of translucent particles on slower devices.
 let previous=0,lastAir=0,slowFrames=0,lowEffects=false
@@ -343,12 +349,13 @@ function update(ms){
  }
  // Idle scenes still animate, but don't project every piece of furniture
  // and repaint Maeve when neither the ground nor her position has changed.
- const moving=target||gait.vx||gait.vy||Math.abs(sin(gait.goal-gait.angle))>.00001||Object.keys(held).length
+ const moving=target||gait.vx||gait.vy||cos(gait.goal-gait.angle)<.999999||Object.keys(held).length
  const walking=moving?advance(dt):false
+ if(!moving&&!drag&&!building)noticeNearby(dt)
  if(walkingLast&&!walking&&!building)save(false)
  walkingLast=walking
  advanceValley(dt,walking)
- if(!building&&!drag&&walking){
+ if(!building&&!drag&&(walking||target)){
   let dest=clamp(x*w/100-innerWidth*.5,0,w-innerWidth)
   pan+=(dest-pan)*Math.min(1,dt*6)
  }
@@ -364,6 +371,9 @@ function update(ms){
 function closePanel(){leaveVoice();sequence++;opened='';modal.close();attachReceipt()}
 function panel(id,sub,title,body,cls=''){
  leaveVoice();sequence++;opened=id;releaseInput();target=null;stopMotion()
+ if(['read','map','journal','write','shelf','leaflet'].includes(id))foley('page')
+ if(id==='bag')foley('bag')
+ if(id==='locked')foley('locked')
  modal.className=cls
  $('#content').innerHTML='<button data-do="close" class="close" aria-label="Schließen">'+icon('close')+'</button>'+(title?tag(sub)+'<h1>'+title+'</h1>':'')+body
  if(!modal.open)modal.showModal()
@@ -439,11 +449,12 @@ function inventory(){
 }
 function examine(id){
  if(!s.packed.includes(id))return
+ foley('inspect',id)
  const [title,story,item]=notes[id]||[puzzles[id][1],puzzles[id][6],puzzles[id][7]]
  panel('item',title,item,'<div class="specimen">'+keepsake(id)+'</div>'+paragraph(story)+buttons(primary('bag','Zurück zum Rucksack'),voiceButton(id),act('journal','Tagebuch')))
 }
 function help(){
- panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Tippe auf „In den Rucksack legen“, um einen Fund mitzunehmen. Lässt du ihn liegen, findest du ihn am Rucksacksymbol wieder. Das Tagebuch merkt sich den Ort.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
+ panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Tippe auf „In den Rucksack legen“, um einen Fund mitzunehmen. Lässt du ihn liegen, findest du ihn am Rucksacksymbol wieder. Das Tagebuch merkt sich den Ort.')+paragraph('Tippe auf freies Wasser, um einen Stein springen zu lassen. Bleib bei verborgenen Spuren kurz stehen. Manche Fassungen öffnen sich erst, wenn du ein Fundstück aus dem Rucksack einsetzt.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
 }
 // Each still occupies one cell of a 4 × 4 filmstrip.
 const views=[
@@ -530,6 +541,7 @@ function interact(id){
   const step=route.find(v=>v[0]===locked)
   return panel('locked','Verschlossen',spots[s.place].find(v=>v[4]===id)[3],detail(id)+paragraph(lockedWords[id])+'<div class="note">'+step[1]+' · '+places[step[2]][0]+'</div>'+buttons(voiceButton('locked_'+id),act('map','Karte öffnen'),primary('close','Zurück')))
  }
+ if(needsFitting(id))return tryLock(id)
  if(id==='falls'||done(id)&&portals[id])return scene(portals[id])
  if(done(id))return result(id)
  puzzle(id)
@@ -555,6 +567,8 @@ function command(cmd){
  const [key,val]=cmd.split('-')
  if(opened==='sleep'&&(key==='close'||key==='wake'))return wake()
  if(building)return adjustRoom(key,val)
+ if(['fit','fetch','unlock'].includes(key))return lockAction(key,val)
+ if(key==='retrace')return retrace()
  if(key==='observe')return observe()
  if(key==='moments')return momentJournal()
  if(key==='memory')return readMoment(val)
@@ -664,7 +678,7 @@ function drawBoard(){
    body=grid(5,Array.from({length:25},(_,i)=>tile(i,a.includes(i)?a.indexOf(i)+1:jump(a.at(-1),i)?'✧':'·',a.at(-1)===i,'Feld '+(i+1))).join(''),'numbers')+act('undo','Zug zurück')
    break
   case 'box':{
-   const clues=['owl','raven','deer','fox']
+   const clues=animalClues
    body='<details class="note"><summary>Feldnotizen · '+clues.filter(seen).length+' / 4</summary>'+clues.map((id,i)=>seen(id)?paragraph(notes[id][1])+voiceButton(id):paragraph(['Feder','Münze','Geweih','Stein'][i]+' fehlt.')).join('')+'</details>'
    body+=grid(4,a.map((v,i)=>tile(i,v)).join(''))+primary('verify','Prüfen')
    break
@@ -690,6 +704,10 @@ function puzzleAction(cmd){
   message.innerHTML=paragraph(p[cmd==='hint'?4:5])+voiceButton(cmd+'_'+id)
   return
  }
+ if((cmd==='pip'||cmd==='assist')&&id==='box'&&!animalClues.every(seen)){
+  message.textContent='Auf dem Deckel fehlen noch Spuren. Die Feldnotizen zeigen, welche Tiere ich noch suchen muss.'
+  return
+ }
  if(cmd==='pip'){message.innerHTML='Die Lösung gemeinsam einsetzen? '+act('assist','Jetzt lösen');return}
  if(cmd==='assist'&&(seen('alien')||seen('unicorn')))return win(id)
  if(cmd==='listen'){
@@ -704,7 +722,7 @@ function puzzleAction(cmd){
  if(cmd==='clear'){s.boards[id]=startBoard(id);drawBoard();save();return}
  if(cmd==='undo'&&type==='knight'){if(a.length>1)a.pop();drawBoard();save();return}
  if(cmd==='verify'&&type==='box'){
-  if(!['owl','raven','deer','fox'].every(seen))message.textContent='Erst muss ich die vier Fundstücke sammeln.'
+  if(!animalClues.every(seen))message.textContent='Erst muss ich die vier Fundstücke sammeln.'
   else if(a.join('')==='5273')win(id)
   else message.textContent='Die Schatulle bleibt verschlossen.'
   return
@@ -713,7 +731,10 @@ function puzzleAction(cmd){
   complete=type==='code'?a.join('')===(id==='desk'?'643':'942'):type==='picross'?a.join('')===sky.join(''):type==='latin'?validLatin(a):a.every(n=>n===0)
   if(!complete)message.textContent='Noch stimmt die Anordnung nicht.'
  }else if(cmd.startsWith('move-')){
-  tone(type==='echo'?[0,293,349,440,523][i]:280+Math.random()*180,.33)
+  if(type==='echo')tone([0,293,349,440,523][i],.33)
+  else if(type==='water'||type==='cross')foley('splash')
+  else if(['wheels','rings','lights'].includes(type))foley('stone')
+  else foley('dial')
   switch(type){
    case 'knight':
     if(i===a.at(-1)&&a.length>1)a.pop()
@@ -830,7 +851,7 @@ playSurface.addEventListener('pointerup',e=>{
    const radius=({deer:6,fox:5,owl:5,frame:5,'@house':11,dawn:5,alien:5,unicorn:6,boat:8,build:6})[id]||4
    return Math.hypot((a-u)*1.3, (b-v-(id==='deer'?15:id==='@house'?9:id==='fox'?10:4))*.58)<radius
   })
-  if(i>=0)approach(i);else go(a,b)
+  if(i>=0)approach(i);else if(!skipStone(a,b))go(a,b)
  }
 })
 function releaseInput(){
