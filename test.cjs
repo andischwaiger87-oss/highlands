@@ -252,6 +252,15 @@ events.pointerdown({...surfacePress,target:{closest:()=>true}});assert(!drag)
 document.querySelectorAll=originalQuery
 setTimeout=nativeTimer
 
+const previousPlace=s.place,previousEnd=s.ending
+for(const [place,n] of Object.entries({glen:1,house:2,library:2,wood:3,shore:4,isle:4,cave:5,summit:6})){
+ s.place=place;opened='';assert.equal(desiredCue(),n)
+}
+opened='ending';s.ending='stay';assert.equal(desiredCue(),2)
+s.ending='beyond';assert.equal(desiredCue(),7)
+opened='reunion';assert.equal(desiredCue(),6)
+opened='leaflet';assert.equal(desiredCue(),7)
+s.place=previousPlace;s.ending=previousEnd;opened=''
 const player=$('#music')
 player.pause=()=>player.paused=true;player.play=()=>{player.paused=false;return Promise.resolve()}
 sourceTrack='test'

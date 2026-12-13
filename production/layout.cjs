@@ -13,7 +13,26 @@ async function run(){
    page.on('pageerror',err=>errors.push(String(err)))
    page.setDefaultTimeout(5000)
    await page.goto(pathToFileURL(path.resolve('public/index.html')).href)
+   if(width===1366){
+    await page.waitForSelector('#opening.screening')
+    assert.equal(await page.locator('#openingVideo').evaluate(el=>el.videoWidth),1920)
+    await page.locator('#filmSound').click()
+    assert(await page.locator('#openingVideo').evaluate(el=>!el.muted&&!el.paused))
+   }
    await page.locator('#skipFilm').click()
+   if(width===1366){
+    const playing=async id=>page.waitForFunction(n=>playingCue===n&&cueStatus==='playing'&&scenery.currentTime>0,id)
+    await playing(1)
+    await page.evaluate(()=>scene('house'))
+    await playing(2)
+    const time=await page.evaluate(()=>scenery.currentTime)
+    await page.evaluate(()=>scene('library'))
+    await page.waitForFunction(t=>playingCue===2&&scenery.currentTime>t,time)
+    await page.evaluate(()=>readBook(6))
+    await playing(7)
+    await page.evaluate(()=>{closePanel();scene('glen')})
+    await playing(1)
+   }
    assert(await page.locator('#opening').isHidden())
    await page.locator('#top .menu').click()
    await page.waitForSelector('.pauseMenu .resume')
@@ -34,7 +53,7 @@ async function run(){
     assert(box.x>=16&&box.x+box.width<=width-16)
     assert.equal(await page.locator('#content').evaluate(e=>getComputedStyle(e).display),'block')
    }
-   for(const cmd of ['write','draft-free','journal','bag','voices','snapshots']){
+   for(const cmd of ['write','draft-free','journal','bag','voices','music','snapshots']){
     await page.evaluate(action=>command(action),cmd)
     await inspect(cmd)
    }

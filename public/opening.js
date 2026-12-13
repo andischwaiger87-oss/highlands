@@ -1,6 +1,4 @@
-// Set this to 'intro.mp4' when the finished film is added beside this file.
-// Until then, present the two original reference landscapes without any HUD.
-const introFilm=''
+const introFilm='intro.mp4'
 let openingActive=false,openingRun=0,openingSound=false,filmPlaying=false
 let openingTimer,openingClock=0,lastPaint=-1,openingBus
 function openingLabel(){
@@ -9,7 +7,7 @@ function openingLabel(){
 function openingAudio(){
  const movie=$('#openingVideo')
  movie.muted=!openingSound
- if(!filmPlaying&&openingSound&&window.AudioContext&&!openingBus){
+ if(movie.hidden&&!filmPlaying&&openingSound&&window.AudioContext&&!openingBus){
   // A quiet instrumental phrase, isolated so skipping cuts the whole cue.
   const context=new AudioContext()
   openingBus=context
@@ -35,16 +33,18 @@ function openingAudio(){
  }
  openingLabel()
 }
-function finishOpening(){
+function finishOpening(event){
  if(!openingActive)return
  openingActive=false;openingRun++
  clearTimeout(openingTimer)
  const v=$('#openingVideo')
  v.onended=v.onplaying=v.onerror=v.onwaiting=null
  v.pause();v.hidden=true
+ const unlock=openingSound||event?.type==='click'||event?.type==='keydown'
  openingSound=false;filmPlaying=false;openingAudio()
  $('#opening').hidden=true
  $('#game').inert=false
+ if(unlock)startSound()
  if(master)master.gain.value=s.sound&&!document.hidden?.45:0
  musicMix(0);previous=performance.now()
  if(loadNotice){toast(loadNotice);loadNotice=''}
@@ -62,12 +62,19 @@ function showOpening(replay=false){
  if(master)master.gain.value=0
  musicMix(0)
  skip.onclick=finishOpening
- $('#filmSound').onclick=()=>{openingSound=!openingSound;openingAudio()}
+ $('#filmSound').onclick=()=>{
+  openingSound=!openingSound
+  if(openingSound)startSound(true)
+  openingAudio()
+ }
  skip.focus({preventScroll:true})
  openingLabel()
  openingClock=performance.now();lastPaint=-1
  stage.classList.remove('screening')
- if(!introFilm){
+ $('#filmName').style.opacity=0
+ $('#filmTime').style.transform='scaleX(0)'
+ $('#opGlen').style.opacity=0
+ if(typeof v.play!=='function'){
   if(openingSound)openingAudio()
   return
  }
@@ -88,26 +95,25 @@ function showOpening(replay=false){
   stage.classList.add('screening');openingAudio()
  }
  v.onended=finishOpening;v.onerror=fallback;v.onwaiting=stalled
- v.muted=!openingSound;v.src=introFilm
+ v.muted=!openingSound;v.hidden=false;v.src=introFilm
  stalled()
  v.play().catch(()=>{
-  if(run!==openingRun)return
+  if(run!==openingRun||!v.onerror)return
   openingSound=false;v.muted=true;openingLabel();v.play().catch(fallback)
  })
 }
 function openingFrame(ms){
- const stage=$('#opening')
  const seconds=Math.max(0,(ms-openingClock)/1000)
  const t=filmPlaying?$('#openingVideo').currentTime:seconds
  if(t>=15||seconds>=19)return finishOpening()
  if(ms-lastPaint<33)return
  lastPaint=ms
  $('#filmTime').style.transform='scaleX('+t/15+')'
- if(filmPlaying)return
  const ease=n=>{const p=clamp(n,0,1);return p*p*(3-2*p)}
+ $('#filmName').style.opacity=ease((t-9.2)/1.65)*(1-ease((t-13.7)/1.15))
+ if(filmPlaying)return
  const blend=ease((t-5.3)/2)
  $('#opGlen').style.opacity=blend
- $('#filmName').style.opacity=ease((t-7.6)/2)*(1-ease((t-13.4)/1.4))
  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
  drawOverture($('#opShore canvas'),t,false)
  if(blend)drawOverture($('#opGlen canvas'),t,true)

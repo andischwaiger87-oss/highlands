@@ -32,4 +32,8 @@ Instrumental dream ambient, rubato around 58 BPM, suspended G major and E minor.
 
 ## Im Spiel
 
-Öffne „Menü → Eigene Musik“ und wähle eine oder mehrere Audiodateien. Sie ersetzen die integrierte Instrumentalmusik und laufen nacheinander in einer Schleife. Der Regler steuert nur die Musik. Sie beginnt leise, wird bei geöffneten Büchern und Rätseln weiter abgesenkt und pausiert beim Klangbecken. Die Lautstärke bleibt gespeichert. Die Dateien bleiben auf deinem Gerät und müssen nach dem Neuladen neu ausgewählt werden.
+Das Spiel lädt die Stücke einzeln aus `public/music`. Für Cottage und Bibliothek sowie für See und Insel läuft das jeweilige Stück beim Wechsel weiter. Die Traumaufzeichnungen und das Ende unter zwei Monden verwenden Titel 07. Zum Wiedersehen am Gartentor erklingt Titel 06.
+
+Titel 04 verwendet den Abschnitt von 3:19,93 bis 3:58,47 mit einer viersekündigen Ausblendung. Die Passage davor entspricht Titel 03. Beide gelieferten Dateien für Titel 05 enthalten digitale Stille. Bis ein neuer Export vorliegt, erklingt in der Grotte das eingebaute Motiv „Die zwei Lichter“. Für den Austausch `public/music/05.mp3` ergänzen und Titel 5 in `scoreTitles` in `public/reading.js` eintragen.
+
+Öffne „Menü → Musik“ und wähle eine oder mehrere Audiodateien. Sie ersetzen die integrierte Instrumentalmusik und laufen nacheinander in einer Schleife. Der Regler steuert nur die Musik. Sie beginnt leise, wird bei geöffneten Büchern und Rätseln weiter abgesenkt und pausiert beim Klangbecken. Die Lautstärke bleibt gespeichert. Die Dateien bleiben auf deinem Gerät und müssen nach dem Neuladen neu ausgewählt werden.

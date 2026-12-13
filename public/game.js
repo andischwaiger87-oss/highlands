@@ -104,10 +104,14 @@ function toast(message){
  toastID=setTimeout(()=>$('#toast').className='',3100)
 }
 let audio,master,wind
-function startSound(){
- if(openingActive||!s.sound||!window.AudioContext)return
- if(audio){if(audio.state==='suspended')audio.resume();return}
- audio=new AudioContext();master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);beginScore()
+function startSound(allowIntro=false){
+ if((openingActive&&allowIntro!==true)||!s.sound||!window.AudioContext)return
+ if(audio){
+  if(audio.state==='suspended')audio.resume()
+  if(cueStatus==='blocked'){cueStatus='ready';musicMix(0)}
+  return
+ }
+ audio=new AudioContext();master=audio.createGain();master.gain.value=openingActive?0:.45;master.connect(audio.destination);beginScore()
  const noise=audio.createBuffer(1,audio.sampleRate*5,audio.sampleRate),a=noise.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
  let source=audio.createBufferSource(),filter=audio.createBiquadFilter(),lfo=audio.createOscillator(),gain=audio.createGain()
@@ -829,7 +833,7 @@ for(const type of ['lostpointercapture','pointercancel'])playSurface.addEventLis
 })
 addEventListener('keydown',e=>{
  if(openingActive){
-  if(e.key==='Escape'){e.preventDefault();finishOpening()}
+  if(e.key==='Escape'){e.preventDefault();finishOpening(e)}
   return
  }
  const k=e.key.toLowerCase();if(e.target.matches('textarea,input'))return;startSound()

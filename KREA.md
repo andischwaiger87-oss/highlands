@@ -25,6 +25,4 @@ Keep the camera stable and the motion physically natural. No fast drone moves, t
 
 ## Einbindung
 
-Der integrierte Vorspann zeigt bei jedem Laden die beiden Landschaften mit animiertem Wasser, Dunst und Rauch. „Ton ein“ aktiviert eine kurze Melodie. Das Menü enthält „Intro ansehen“. Überspringen funktioniert per Schaltfläche oder Escape.
-
-Für den fertigen Film empfiehlt sich MP4 mit H.264, AAC und Fast Start. Lege ihn als `public/intro.mp4` ab und setze in `public/opening.js` die Konstante `introFilm` auf `'intro.mp4'`. Auf einem Smartphone bleibt das gesamte Bild sichtbar. Bei einem Ladefehler springt die Landschaftssequenz ein.
+Der Film liegt als [intro.mp4](public/intro.mp4) vor. Die 720p-Vorlage wurde auf 1920 × 1080 bei 24 Bildern pro Sekunde hochskaliert. Die originale Stereotonspur liegt bei rund −20 LUFS. Der Spieltitel wird im letzten Drittel als skalierbarer Text eingeblendet. „Ton ein“ aktiviert den Filmton, „Überspringen“ oder Escape beendet den Vorspann. Über „Intro ansehen“ lässt er sich wiederholen. Bei einem Ladefehler steht die animierte Landschaftssequenz bereit.

@@ -38,7 +38,7 @@ Bereits gefundene Bilder bleiben erhalten. Auch wer den See früher schon wieder
 
 Über das Bücherregal im Cottage oder das Menü gelangst du in Maeves Bibliothek. Sie enthält 30 kurze Originaltexte in fünf Rubriken. Du kannst Lesezeichen setzen, eigene Antworten und Träume aufschreiben und deine Texte als Textdatei herunterladen. Das Schreibbuch und die Leseliste werden unabhängig vom Spielfortschritt lokal im Browser abgelegt.
 
-Das Menü „Eigene Musik“ spielt lokale Audiodateien in einer Schleife. Unter [Suno-Prompts](SUNO.md) findest du sieben Vorschläge für den Soundtrack.
+Die [Spielmusik](SUNO.md) wechselt mit dem Ort und tritt bei Sprachausgabe in den Hintergrund. Im Menü „Musik“ lässt sich die Lautstärke einstellen oder eine lokale Wiedergabeliste laden. Der [Vorspann](KREA.md) spielt beim Laden und lässt sich mit Escape oder „Überspringen“ beenden.
 
 ## Maeves Stimme
 

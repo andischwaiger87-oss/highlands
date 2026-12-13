@@ -50,6 +50,7 @@ function draftTitle(id){
  return id==='free'?'Freie Notiz':id==='dream'?'Traumtagebuch':titleOf(+id)[0]
 }
 function writeDraft(id){
+ draftSource=id
  const fromBook=!isNaN(Number(id))
  const prompt=fromBook?titleOf(+id)[3]:id==='dream'?'Was war das letzte Bild vor dem Aufwachen?':'Was möchtest du festhalten?'
  const intro='<section>'+tag('Schreibbuch · Tag '+s.day)+'<h1>'+draftTitle(id)+'</h1><blockquote>'+prompt+'</blockquote>'+buttons(act('write','Zum Schreibbuch'),fromBook?act('read-'+id,'Zum Text'):'',act('export','Texte herunterladen'))+'</section>'
@@ -70,7 +71,87 @@ function exportTexts(){
  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}))
  a.download='Maeves-Schreibbuch.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-// A soft, sparse variation on the two friends' call. User tracks replace it.
+// Keep a single streaming player for the landscape. Resume each piece on
+// return, so walking through a door never restarts the same opening bars.
+const scoreTitles={
+ 1:'Glen Aster',2:'The Lamp in the Window',3:'Silver Under the Oaks',
+ 4:'Across Loch Aster',6:'Two Lights on the Ridge',7:'The Second Moon'
+}
+const landscape={glen:1,house:2,library:2,wood:3,shore:4,isle:4,cave:5,summit:6}
+let draftSource,scenery,sceneryBus
+let playingCue=0,cueFade=0,cueStatus='idle',cueAttempt=0
+const bookmarks=new Map()
+function desiredCue(){
+ if(opened==='ending'||opened==='lastline')return s.ending==='beyond'?7:2
+ if(opened==='reunion')return 6
+ if(opened==='leaflet'||opened==='sleep'||
+    (opened==='shelf'&&shelfIndex===1)||
+    (opened==='read'&&study.last<12)||
+    (opened==='draft'&&(draftSource==='dream'||Number(draftSource)<12)))return 7
+ return landscape[s.place]
+}
+function cueTitle(){
+ return scoreTitles[desiredCue()]||'Die zwei Lichter'
+}
+function playCue(){
+ if(!scenery||cueStatus!=='ready'||!playingCue)return
+ const attempt=++cueAttempt
+ cueStatus='starting'
+ scenery.play().then(()=>{
+  if(attempt===cueAttempt)cueStatus='playing'
+ }).catch(err=>{
+  if(attempt===cueAttempt)cueStatus=err.name==='NotAllowedError'?'blocked':'failed'
+ })
+}
+function switchCue(id){
+ if(playingCue&&Number.isFinite(scenery.duration)){
+  bookmarks.set(playingCue,scenery.currentTime<scenery.duration-3?scenery.currentTime:0)
+ }
+ cueAttempt++
+ scenery.pause()
+ playingCue=id
+ scenery.onloadedmetadata=null
+ cueStatus='idle'
+ if(!id)return
+ const resume=bookmarks.get(id)||0
+ scenery.onloadedmetadata=()=>{
+  if(playingCue===id&&resume>0&&resume<scenery.duration-3)scenery.currentTime=resume
+ }
+ scenery.src='music/0'+id+'.mp3'
+ cueStatus='ready'
+ playCue()
+}
+function mixLandscape(dt,level,quiet){
+ if(!scenery)return false
+ const wanted=desiredCue()
+ const id=scoreTitles[wanted]?wanted:0
+ const pause=quiet||document.hidden||!s.sound||!!sourceTrack||!studyVolume()
+ if(pause){
+  if(cueStatus==='playing'||cueStatus==='starting'){
+   cueAttempt++;scenery.pause();cueStatus='ready'
+  }
+  cueFade=0
+ }else{
+  if(id!==playingCue){
+   cueFade=Math.max(0,cueFade-dt/1.1)
+   if(!cueFade)switchCue(id)
+  }
+  if(id===playingCue){
+   playCue()
+   if(cueStatus==='playing')cueFade=Math.min(1,cueFade+dt/1.65)
+  }
+ }
+ const gain=level*cueFade*1.35
+ if(sceneryBus){
+  if(sceneryBus.level!==gain){
+   sceneryBus.level=gain
+   sceneryBus.gain.setTargetAtTime(gain,audio.currentTime,.075)
+  }
+ }else scenery.volume=gain
+ return !!id&&cueStatus!=='failed'&&cueStatus!=='blocked'
+}
+function studyVolume(){return clamp(study.volume??.25,0,1)}
+// The original instrumental motif fills the cave and covers missing media.
 let scoreBus,trackBus,playlist=[],trackIndex=0,bar=0
 function beginScore(){
  scoreBus=audio.createGain();scoreBus.gain.value=0;scoreBus.connect(audio.destination)
@@ -79,8 +160,19 @@ function beginScore(){
   audio.createMediaElementSource($('#music')).connect(trackBus).connect(audio.destination)
   $('#music').volume=1
  }catch{trackBus=null}
+ scenery=new Audio()
+ scenery.loop=true
+ // Local file URLs have opaque origins. Stream directly in that case.
+ if(location.protocol!=='file:'){
+  try{
+   sceneryBus=audio.createGain();sceneryBus.gain.value=0
+   audio.createMediaElementSource(scenery).connect(sceneryBus).connect(audio.destination)
+  }catch{sceneryBus=null}
+ }
+ if(!sceneryBus)scenery.volume=0
+ musicMix(0)
  const phrase=()=>{
-  if(openingActive||sourceTrack||!s.sound||document.hidden||opened==='pool')return
+  if(!scoreBus.level)return
   const soft=['house','library'].includes(s.place)
   const chords=[[43,50,59,62],[40,47,55,62],[36,48,55,64],[38,50,57,62]]
   const notes=chords[bar%4],now=audio.currentTime+.12
@@ -101,13 +193,19 @@ function beginScore(){
   if(bar%4===1){play(79,2.4,.055,4,.14);play(83,3,.047,4,.14)}
   bar++
  }
- phrase();setInterval(phrase,8500)
+ scoreBus.phrase=phrase
+ if(scoreBus.level)phrase()
+ setInterval(phrase,8500)
 }
 function musicMix(dt){
  const el=$('#music'),quiet=openingActive||opened==='pool'
- const level=quiet||document.hidden||!s.sound?0:(study.volume??.25)*.38*(modal.open&&!['music','voices'].includes(opened)?.43:1)*(currentVoice ? .30 : 1)
- if(scoreBus&&scoreBus.level!==(sourceTrack?0:level)){
-  scoreBus.level=sourceTrack?0:level;scoreBus.gain.setTargetAtTime(scoreBus.level,audio.currentTime,.25)
+ const level=quiet||document.hidden||!s.sound?0:studyVolume()*.38*(modal.open&&!['music','voices'].includes(opened)?.43:1)*(currentVoice ? .30 : 1)
+ const streamed=mixLandscape(dt,level,quiet)
+ const fallback=sourceTrack||streamed?0:level
+ if(scoreBus&&scoreBus.level!==fallback){
+  const entering=!scoreBus.level&&fallback
+  scoreBus.level=fallback;scoreBus.gain.setTargetAtTime(fallback,audio.currentTime,.18)
+  if(entering)scoreBus.phrase?.()
  }
  if(!sourceTrack)return
  if(quiet&&!el.paused){el.pause();el.dataset.resume='yes'}
@@ -119,10 +217,11 @@ function musicMix(dt){
 }
 function music(){
  const el=$('#music')
- panel('music','Klang im Glen','Eigene Musik',paragraph('Wähle ein oder mehrere Instrumentalstücke. Sie ersetzen die leise Spielmusik und laufen der Reihe nach in einer Schleife. Die Dateien bleiben auf deinem Gerät. Nach dem Neuladen kannst du sie erneut auswählen.')+
+ panel('music','Klang im Glen','Musik',paragraph('Die Musik folgt Maeve durch das Tal. Während sie spricht, wird sie leiser. Am Klangbecken verstummt sie.')+
+ '<p class="fine">Eigene Musik auswählen, um den Soundtrack bis zum Neuladen zu ersetzen. Die Dateien bleiben auf deinem Gerät.</p>'+
  '<input type="file" id="song" multiple accept="audio/*" aria-label="Musikdateien auswählen"><p id="track"></p><label>Musiklautstärke <input id="volume" type="range" min="0" max="1" step=".01"></label>'+
  buttons(sourceTrack?act('play',el.paused?'Abspielen':'Pause'):'',playlist.length>1?act('skip','Nächster Titel'):'',sourceTrack?act('original','Spielmusik'):'',primary('close','Zum Spiel')))
- $('#track').textContent=sourceTrack?(trackIndex+1)+' / '+playlist.length+' · '+playlist[trackIndex].name:'Spielmusik · Die zwei Lichter'
+ $('#track').textContent=sourceTrack?(trackIndex+1)+' / '+playlist.length+' · '+playlist[trackIndex].name:'Spielmusik · '+cueTitle()
  $('#volume').value=study.volume??.25
  $('#volume').oninput=e=>{study.volume=+e.target.value;saveStudy()}
  $('#song').onchange=e=>{

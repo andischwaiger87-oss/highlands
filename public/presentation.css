@@ -138,7 +138,18 @@
 #filmName span{display:block;font:600 clamp(11px,1vw,15px) Arial,sans-serif;letter-spacing:.5em;text-transform:uppercase;margin-bottom:12px}
 #filmName strong{font:normal clamp(32px,5.1vw,88px)/1.1 Georgia,serif;letter-spacing:-.02em;text-wrap:balance;display:block;padding:0 20px}
 #openingVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:3}
-.screening .opScene,.screening #filmName,.screening:after{display:none}
+#opening:not(.screening) #openingVideo{opacity:0}
+.screening .opScene{display:none}
+#opening.screening:after{z-index:3;background:linear-gradient(transparent 65%,#08111355 96%)}
+#opening #filmName{z-index:4;bottom:max(19%,80px);pointer-events:none}
+@media(max-aspect-ratio:3/4){
+ #opening.screening #filmName{bottom:auto;top:calc(50% + 28.125vw + 3vh)}
+ #opening.screening #filmName strong{font-size:clamp(22px,6.6vw,36px);padding:0 10px}
+}
+@media(max-height:380px){
+ #opening #filmName strong{font-size:26px}
+ #opening #filmName span{margin-bottom:5px}
+}
 .filmButtons{display:flex;justify-content:space-between;align-items:center;gap:8px;position:absolute;z-index:5;left:max(14px,4vw,env(safe-area-inset-left));right:max(14px,4vw,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom))}
 .filmButtons button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:#10201ed9;backdrop-filter:blur(9px);border:1px solid #ffdea575;border-radius:26px;padding:8px clamp(12px,1.8vw,23px);font:clamp(14px,1.05vw,17px) Georgia,serif}
 .filmButtons button:hover{background:#28413d}
