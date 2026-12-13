@@ -245,7 +245,7 @@ button.pickup:disabled{opacity:1;cursor:default}
 .newObject[data-place="isle"] .stillLife{clip-path:inset(0 0 23%)}
 .newObject[data-place="cave"]{--gap:5%;--base:46%}
 .newObject[data-place="summit"]{--gap:6%;--base:39%;--tilt:.66}
-.vase{left:51.5%;top:50.65%;height:11%;--gap:5%;--contact:48%;--base:47%}
+.vase{left:51.5%;top:50.65%;height:10.4%;--gap:5%;--contact:48%;--base:47%}
 .mantel{left:11%;top:31.15%;height:9%}
 .mantel .relic:is(.deer,.heather,.fox,.owl,.raven,.eagle,.alien,.desk,.circle,.tower){--tilt:.38}
 .mantel .deer{--gap:4.7%}

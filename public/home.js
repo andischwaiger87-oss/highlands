@@ -1,7 +1,7 @@
 // Fixed positions on the panoramas. Each small change survives a missed visit.
 const returns={
  glen:[34,72,8,'Zwei Löffel','Im Heidekraut blitzt Silber. Die Löffel sind mit einem roten Faden zusammengebunden. Einer ist an der Spitze ganz flach, als hätte jemand mit ihm gerudert.'],
- house:[45,50.65,7,'Die zweite Tasse','Auf dem Fenstersims steht eine Tasse. Ich hebe sie an. Kein Rand im Staub. Nur ein einzelnes nasses Blatt, sorgfältig zu einem Dreieck gefaltet.'],
+ house:[44.5,50.65,7,'Die zweite Tasse','Auf dem Fenstersims steht eine Tasse. Ich hebe sie an. Kein Rand im Staub. Nur ein einzelnes nasses Blatt, sorgfältig zu einem Dreieck gefaltet.'],
  library:[43.5,52.95,3.8,'Die offene Seite','Gestern habe ich das Buch ganz sicher zugeklappt. Eine Feder hält die Seite offen. „Wenn du vor mir da bist, zeichne die Küste. Ich kümmere mich um den Rest.“'],
  shore:[39,75,10,'Flaschenpost','Der Korken löst sich mit einem leisen Plopp. Auf dem Papier ist eine Bucht. An einer winzigen Anlegestelle stehen zwei Striche. Einer ist noch feucht.'],
  wood:[70,79,10,'Über Nacht','Ein kleiner Wald aus honiggelben Hüten. Zwischen den Stielen führt ein schmaler Pfad hindurch. An beiden Enden steckt ein winziger Wegweiser.'],
