@@ -7,9 +7,9 @@ on:
         required: true
         type: string
       mode:
-        description: Sprechprobe oder alle Spieltexte
+        description: Sprechprobe, Geschichte oder Interaktionen
         type: choice
-        options: [sample, story]
+        options: [sample, story, interactions]
         default: sample
   push:
     branches: [main]

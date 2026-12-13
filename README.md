@@ -42,13 +42,13 @@ Das Menü „Eigene Musik“ spielt lokale Audiodateien in einer Schleife. Unter
 
 ## Maeves Stimme
 
-Im Menü unter „Maeves Stimme“ lassen sich die Lautstärke und die automatische Wiedergabe regeln. Zum Vergleichen kannst du dort eine lokale Sprechprobe zur Musik abspielen. Beim Schließen wird die Datei wieder freigegeben. Der Hauptschalter für Ton gilt auch für die Stimme. Ohne installierte Aufnahmen funktioniert das Spiel vollständig mit Text.
+Im Menü unter „Maeves Stimme“ lassen sich die Lautstärke und die automatische Wiedergabe regeln. Zum Vergleichen kannst du dort eine lokale Sprechprobe zur Musik abspielen. Beim Schließen wird die Datei wieder freigegeben. Über „Maeve hören“ kannst du die Beschreibungen von Tieren, Fundstücken und anderen Entdeckungen immer wieder abspielen. An verschlossenen Wegen, bei Rätseln und aufgedeckten Hinweisen spricht Maeve nur auf Wunsch. Der Hauptschalter für Ton gilt auch für die Stimme. Ohne installierte Aufnahmen funktioniert das Spiel vollständig mit Text.
 
 Die festen Texte stehen in `public/story.js`, `public/threshold.js` und `public/lines.js`. Die Erzeugung liest keine persönlichen Texte aus dem Spiel. Sie läuft einmalig außerhalb des Browsers mit ElevenLabs Multilingual v2. Die Audiodateien werden öffentlich mit dem Spiel ausgeliefert.
 
 1. Hinterlege `ELEVENLABS_API_KEY` als GitHub Actions Secret. Der Schlüssel gehört weder in eine Datei im Repository noch in die Website.
 2. Starte unter Actions den Workflow „Maeve sprechen lassen“ auf main. Wähle mit der Voice-ID zunächst `sample` für die blaue Tasse. Höre sie im Spielmenü an.
-3. Verwende für die gesamte Vertonung `story`. Alternativ löst eine Änderung an `production/request.json` auf main mit dem Inhalt `{"voice":"VOICE_ID","mode":"sample"}` den Lauf aus. Jeder Lauf kann ElevenLabs-Guthaben verbrauchen. Das Limit beträgt 12.000 neue Zeichen pro Lauf. Fertige Dateien mit gleicher Stimme, gleichen Einstellungen und gleichem Text werden wiederverwendet.
+3. Wähle `story` für die Geschichte und danach `interactions` für Aufgaben, Hinweise und verschlossene Wege. Alternativ löst eine Änderung an `production/request.json` auf main mit dem Inhalt `{"voice":"VOICE_ID","mode":"sample"}` den Lauf aus. Jeder Lauf kann ElevenLabs-Guthaben verbrauchen. Das Limit beträgt 12.000 neue Zeichen pro Lauf. Fertige Dateien mit gleicher Stimme, gleichen Einstellungen und gleichem Text werden wiederverwendet.
 
 Der Workflow speichert MP3s in `public/voice` und aktualisiert nach einem vollständigen Lauf das Verzeichnis `bank.js`. Zum Prüfen ohne Guthabenverbrauch dienen `node production/record.mjs plan` und `node --test production/record.test.mjs`.
 

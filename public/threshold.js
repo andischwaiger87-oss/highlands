@@ -40,7 +40,7 @@ function leaflet(){
 function lostPage(){
  const goal=objective()
  panel('lostpage','Am Sternengrat','Eine Lücke in der Scheibe',detail('window')+
-  paragraph('Im Kristall spiegelt sich meine Bibliothek. Ein Luftzug blättert durch ein Buch. Ich kenne den Einband.')+
+  paragraph(lostWords)+voiceButton('lostPage')+
   paragraph(goal[1])+buttons(primary('travel-'+goal[2],'Zurück · '+places[goal[2]][0]),act('close','Hier bleiben')))
 }
 const endings={

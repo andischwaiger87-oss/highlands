@@ -7,15 +7,15 @@ import {resolve} from 'node:path'
 
 const root=fileURLToPath(new URL('../public/',import.meta.url))
 const read=file=>readFileSync(resolve(root,file),'utf8')
-const lines=runInNewContext(['story','threshold','lines'].map(name=>read(name+'.js')).join('\n')+'\nvoiceLines()')
+const [story,interactions]=runInNewContext(['story','threshold','lines'].map(name=>read(name+'.js')).join('\n')+'\n;[storyLines(),interactionLines()]')
 const hash=value=>createHash('sha256').update(value).digest('hex').slice(0,20)
 const cap=12000
 const model='eleven_multilingual_v2'
 const voice_settings={stability:0.54,similarity_boost:0.78,style:0.12,use_speaker_boost:true,speed:0.96}
 export async function makeVoice({mode,voice,key,dir=resolve(root,'voice'),send=fetch}){
- if(!['plan','sample','story'].includes(mode))throw Error('Modus plan, sample oder story wählen.')
+ if(!['plan','sample','story','interactions'].includes(mode))throw Error('Modus plan, sample, story oder interactions wählen.')
  if(mode!=='plan'&&!/^[a-zA-Z0-9]{12,40}$/.test(voice||''))throw Error('Bitte die Voice-ID prüfen.')
- const selected=mode==='sample'?{cup:lines.cup}:lines
+ const selected={plan:{...story,...interactions},story,interactions,sample:{cup:story.cup}}[mode]
  const requests=Object.entries(selected).map(([id,text])=>{
   const body=JSON.stringify({text,model_id:model,voice_settings})
   return {id,text,body,file:id+'-'+hash(voice+'|'+body)+'.mp3'}
@@ -24,13 +24,13 @@ export async function makeVoice({mode,voice,key,dir=resolve(root,'voice'),send=f
  const pending=requests.filter(r=>!present(r.file))
  const total=pending.reduce((n,r)=>n+Array.from(r.text).length,0)
  console.log('Aufnahmen',pending.length,'Zeichen',total,'Maximum',cap)
- if(total>cap)throw Error('Zeichenlimit für diesen Lauf überschritten.')
  if(mode==='plan')return
+ if(total>cap)throw Error('Zeichenlimit für diesen Lauf überschritten.')
  if(!key)throw Error('ELEVENLABS_API_KEY fehlt in den Actions Secrets.')
  mkdirSync(dir,{recursive:true})
  const bankFile=resolve(dir,'bank.js')
  const old=existsSync(bankFile)?JSON.parse(readFileSync(bankFile,'utf8').replace(/^const voiceBank = /,'')):{}
- const bank=mode==='story'?{}:{...old}
+ const bank={...old}
  for(const {id,body,file} of requests){
   if(!present(file)){
    console.log('Erzeuge',id)

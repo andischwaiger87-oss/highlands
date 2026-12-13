@@ -17,7 +17,7 @@ function endingText(branch,last,knewPip,sharedTea){
  if(!last)return e.words+(away?(knewPip?'Ich höre wieder Pips Stimme. „Daheim.“':'Von der Kuppel weht eine Stimme übers Wasser. „Daheim.“'):'')
  return e.last+(sharedTea?(away?'\n\nGenau hier hatte ich die Kreide angesetzt. Auf der Karte aus Schiefer.':'\n\nDraußen auf der Mauer steht die kleine Tasse. Sie ist noch warm.'):'')
 }
-function voiceLines(){
+function storyLines(){
  const script={cup:blueCup,fire:fireThought,frameThought,intro,gate:gateThought}
  for(const [id,line] of Object.entries(homeThoughts))script['home_'+id]=line
  for(const [id,note] of Object.entries(notes))script[id]=note[1]
@@ -31,3 +31,21 @@ function voiceLines(){
  script.ending_beyond_pip=endingText('beyond',false,true,false)
  return script
 }
+
+// Additional narration is always opt-in. Hints are only offered after reveal.
+const lockedWords={bridge:'Im Tor fehlt ein sonnenförmiger Splitter.',boat:'Um die Leine liegt ein Schloss. Auf dem Schlüsselbart ist ein Kreis aus Steinen abgebildet.',falls:'Das Wasser ist zu stark. Eine Spirale im Fels könnte den Weg freigeben.',dial:'In der Fassung fehlt eine Linse.',arch:'Die Buchstaben bleiben im Schatten.',door:'Die Tür braucht den Nacht- und den Wassersplitter.',heart:'Über dem Kristall fehlen Sterne.'}
+const lostWords='Im Kristall spiegelt sich meine Bibliothek. Ein Luftzug blättert durch ein Buch. Ich kenne den Einband.'
+function interactionLines(){
+ const script={lostPage:lostWords}
+ for(const [id,line] of Object.entries(lockedWords))script['locked_'+id]=line
+ for(const [id,p] of Object.entries(puzzles)){
+  script['task_'+id]=p[3]
+  script['hint_'+id]=p[4]
+  script['extra_'+id]=p[5]
+ }
+ // Read the formulas and the diagram as words.
+ script.hint_desk='Nenne die letzte Ziffer x. Die Summe ist zweimal x, plus Klammer auf, zweimal x minus zwei, Klammer zu, plus x.'
+ script.hint_sky='Eine einzelne Fünf füllt eine ganze Linie. Auch eins, eins, eins hat nur eine mögliche Anordnung.'
+ return script
+}
+function voiceLines(){return {...storyLines(),...interactionLines()}}

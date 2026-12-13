@@ -30,4 +30,9 @@ test('sample, interrupted recording, reuse and input checks',async t=>{
  assert.equal(texts.length,Object.keys(bank()).length)
  assert.ok(bank().last_stay_tea && bank().ending_beyond_pip && bank().leaflet)
  await makeVoice({...options,send:()=>assert.fail('cache')})
+ options.mode='interactions'
+ await makeVoice(options)
+ assert.equal(texts.length,Object.keys(bank()).length)
+ assert.ok(bank().locked_boat&&bank().task_dawn&&bank().hint_frame&&bank().extra_heart&&bank().deer)
+ await makeVoice({...options,send:()=>assert.fail('cache')})
 })

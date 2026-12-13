@@ -420,10 +420,16 @@ dialog #receipt,.edit #receipt{top:auto;bottom:calc(10px + env(safe-area-inset-b
 .vsetting{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}
 .vsetting input{accent-color:#c49b58;max-width:100%}
 .btn.listen{font:15px Georgia;padding:7px 12px;color:var(--gold);border-color:var(--line)}
-.btn.listen[aria-pressed=true]{background:#e2c283;color:#242017}
-.btn.listen[aria-pressed=true] svg{display:none}
-.btn.listen[aria-pressed=true]::before{content:"";width:10px;height:10px;background:currentColor}
+.btn.listen.speaking{background:#e2c283;color:#242017}
+.btn.listen.speaking svg{display:none}
+.btn.listen.speaking::before{content:"";width:10px;height:10px;background:currentColor}
 .memory{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;align-self:center;overflow:hidden;background:url(img/house.webp) center/100% 100%;pointer-events:none;margin-bottom:16px}
 .memory:after{content:"";position:absolute;inset:0;z-index:1200;box-shadow:inset 0 0 48px #151717a6}
 .threshold .homeward{margin-top:12px;border-color:#cab88966;color:#ecd5a2}
 @media(prefers-reduced-motion:no-preference){.memory{animation:remember 1.4s ease-out}@keyframes remember{from{filter:brightness(.38)}to{filter:brightness(1)}}}
+
+#modal .btn.listen{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:40px;border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:color-mix(in srgb,var(--gold) 9%,transparent);color:var(--gold)}
+#modal .btn.listen svg{margin:0}
+#modal .btn.listen:hover,#modal .btn.listen.speaking{color:#241b0f;background:#e6c587}
+#feedback .listen{margin-top:5px}
+.challenge .note .listen{padding:5px 10px;font-size:14px}

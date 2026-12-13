@@ -413,7 +413,7 @@ function inventory(){
 }
 function examine(id){
  const [title,story,item]=notes[id]||[puzzles[id][1],puzzles[id][6],puzzles[id][7]]
- panel('item',title,item,'<div class="specimen">'+keepsake(id)+'</div>'+paragraph(story)+buttons(primary('bag','Zurück zum Rucksack'),act('journal','Tagebuch')))
+ panel('item',title,item,'<div class="specimen">'+keepsake(id)+'</div>'+paragraph(story)+buttons(primary('bag','Zurück zum Rucksack'),voiceButton(id),act('journal','Tagebuch')))
 }
 function menu(){
  panel('menu','Highlands','Das Schweigen des Sees',paragraph(saveSummary())+
@@ -506,7 +506,7 @@ function interact(id){
  const locked=requirements[id]?.find(v=>!done(v))
  if(locked){
   const step=route.find(v=>v[0]===locked)
-  return panel('locked','Verschlossen',spots[s.place].find(v=>v[4]===id)[3],detail(id)+paragraph(({bridge:'Im Tor fehlt ein sonnenförmiger Splitter.',boat:'Um die Leine liegt ein Schloss. Auf dem Schlüsselbart ist ein Kreis aus Steinen abgebildet.',falls:'Das Wasser ist zu stark. Eine Spirale im Fels könnte den Weg freigeben.',dial:'In der Fassung fehlt eine Linse.',arch:'Die Buchstaben bleiben im Schatten.',door:'Die Tür braucht den Nacht- und den Wassersplitter.',heart:'Über dem Kristall fehlen Sterne.'})[id])+'<div class="note">'+step[1]+' · '+places[step[2]][0]+'</div>'+buttons(act('map','Karte öffnen'),primary('close','Zurück')))
+  return panel('locked','Verschlossen',spots[s.place].find(v=>v[4]===id)[3],detail(id)+paragraph(lockedWords[id])+'<div class="note">'+step[1]+' · '+places[step[2]][0]+'</div>'+buttons(voiceButton('locked_'+id),act('map','Karte öffnen'),primary('close','Zurück')))
  }
  if(id==='falls'||done(id)&&portals[id])return scene(portals[id])
  if(done(id))return result(id)
@@ -540,7 +540,11 @@ function command(cmd){
  if(key==='snapshots')return snapshots()
  if(key==='download')return downloadProgress()
  if(key==='restore')return restoreProgress()
- if(key==='say')return speak(val,true)
+ if(key==='say'){
+  // Keep the echo puzzle's notes and the spoken instructions separate.
+  if(opened==='pool')sequence++
+  return speak(val,true)
+ }
  if(key==='voices')return voiceMenu()
  if(key==='leaflet')return leaflet()
  if(key==='homeward')return lookHome()
@@ -591,7 +595,7 @@ function startBoard(id){
 function puzzle(id){
  let p=puzzles[id]
  if(!s.boards[id])s.boards[id]=startBoard(id)
- panel(id,'Rätsel · '+['','Moderat','Knifflig','Schwer','Meisterhaft'][p[2]],p[1],'<section>'+detail(id)+paragraph(p[3])+(id==='frame'?'<details class="note"><summary>Traumblatt und Inschrift</summary>'+paragraph(notes.leaflet[1])+paragraph(puzzles.arch[6])+'</details>':'')+'</section><section>'+'<div id="board"></div><div role="status" id="feedback"></div><div class="row">'+act('hint','Hinweis')+act('clear','Zurücksetzen')+(seen('unicorn')||seen('alien')?act('extra','Zweiter Hinweis')+act('pip',together()?'Mit Fionn und Pip lösen':seen('unicorn')?'Mit Fionn lösen':'Mit Pip lösen'):'')+'</div></section>','challenge')
+ panel(id,'Rätsel · '+['','Moderat','Knifflig','Schwer','Meisterhaft'][p[2]],p[1],'<section>'+detail(id)+paragraph(p[3])+voiceButton('task_'+id)+(id==='frame'?'<details class="note"><summary>Traumblatt und Inschrift</summary>'+paragraph(notes.leaflet[1])+voiceButton('leaflet')+paragraph(puzzles.arch[6])+voiceButton('arch')+'</details>':'')+'</section><section>'+'<div id="board"></div><div role="status" id="feedback"></div><div class="row">'+act('hint','Hinweis')+act('clear','Zurücksetzen')+(seen('unicorn')||seen('alien')?act('extra','Zweiter Hinweis')+act('pip',together()?'Mit Fionn und Pip lösen':seen('unicorn')?'Mit Fionn lösen':'Mit Pip lösen'):'')+'</div></section>','challenge')
  drawBoard()
 }
 const tile=(i,t,on=false,label='')=>'<button class="tile '+(on?'on':'')+'" data-do="move-'+i+'" '+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>'
@@ -628,7 +632,7 @@ function drawBoard(){
    break
   case 'box':{
    const clues=['owl','raven','deer','fox']
-   body='<details class="note"><summary>Feldnotizen · '+clues.filter(seen).length+' / 4</summary>'+clues.map((id,i)=>seen(id)?paragraph(notes[id][1]):paragraph(['Feder','Münze','Geweih','Stein'][i]+' fehlt.')).join('')+'</details>'
+   body='<details class="note"><summary>Feldnotizen · '+clues.filter(seen).length+' / 4</summary>'+clues.map((id,i)=>seen(id)?paragraph(notes[id][1])+voiceButton(id):paragraph(['Feder','Münze','Geweih','Stein'][i]+' fehlt.')).join('')+'</details>'
    body+=grid(4,a.map((v,i)=>tile(i,v)).join(''))+primary('verify','Prüfen')
    break
   }
@@ -647,8 +651,12 @@ function jump(k,i){return Math.abs((i%5-k%5)*(Math.floor(i/5)-Math.floor(k/5)))=
 function puzzleAction(cmd){
  let id=opened,p=puzzles[id];if(!p)return
  let type=p[0],a=s.boards[id],v=cmd.slice(5),i=Number(v),message=$('#feedback'),complete=false
+ if(currentVoice&&(!currentVoice.id.startsWith('task_')||cmd==='listen'))stopVoice()
  message.innerHTML=''
- if(cmd==='hint'||cmd==='extra'){message.textContent=p[cmd==='hint'?4:5];return}
+ if(cmd==='hint'||cmd==='extra'){
+  message.innerHTML=paragraph(p[cmd==='hint'?4:5])+voiceButton(cmd+'_'+id)
+  return
+ }
  if(cmd==='pip'){message.innerHTML='Die Lösung gemeinsam einsetzen? '+act('assist','Jetzt lösen');return}
  if(cmd==='assist'&&(seen('alien')||seen('unicorn')))return win(id)
  if(cmd==='listen'){

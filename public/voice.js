@@ -9,8 +9,8 @@ function voiceButton(id){
 function voiceControls(){
  for(const b of $$('.listen')){
   const active=b.dataset.do==='say-'+currentVoice?.id
-  b.setAttribute('aria-pressed',String(active))
-  b.querySelector('span').textContent=active?'Anhalten':'Maeve hören'
+  b.classList.toggle('speaking',active)
+  b.querySelector('span').textContent=active?'Stoppen':'Maeve hören'
  }
 }
 function stopVoice(){
