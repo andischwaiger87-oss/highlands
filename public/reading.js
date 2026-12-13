@@ -11,8 +11,10 @@ let study={read:[],last:0,marks:[],drafts:{}},shelfIndex=0,sourceTrack=null
 try{Object.assign(study,JSON.parse(localStorage.getItem(studyKey)))}catch{}
 const titleOf=id=>volumes[Math.floor(id/6)][id%6]
 function saveStudy(){
- try{localStorage.setItem(studyKey,JSON.stringify(study));return true}
- catch{return false}
+ let ok=true
+ try{localStorage.setItem(studyKey,JSON.stringify(study))}catch{ok=false}
+ saved('Bibliothek',ok,opened==='draft'||opened==='music'?false:'later')
+ return ok
 }
 function cover(id){
  const title=titleOf(id)[0]

@@ -342,3 +342,36 @@ button.pocket:hover,button.pocket:focus-visible{outline-color:var(--gold);backgr
  #build .chip,#build .btn{font-size:13px;padding:6px 9px}
  #tools b{font-size:15px}
 }
+
+/* Acknowledgement only follows a successful browser write. */
+#receipt{position:fixed;right:var(--pad);top:calc(var(--pad) + 60px);z-index:15;display:flex;align-items:center;gap:8px;pointer-events:none;max-width:90vw;border:1px solid #e8cd888c;background:#101e1ff2;color:#fff4d8;font:14px/1.35 Georgia,serif;padding:8px 14px;border-radius:22px;box-shadow:0 4px 17px #0005}
+dialog #receipt,.edit #receipt{top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
+#receipt svg{width:18px;height:18px;color:#ffdc89;flex-shrink:0}
+#receipt.confirmed{animation:savedNotice 2.3s ease both}
+#receipt.confirmed svg path{stroke-dasharray:30;animation:markSaved .65s ease}
+#receipt.problem{background:#56291b;color:#fff}
+@keyframes markSaved{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@keyframes savedNotice{0%,100%{opacity:0;translate:0 -4px}12%,84%{opacity:1;translate:0 0}}
+.hearth{position:relative;overflow:hidden;border-radius:7px;margin:17px auto}
+.hearth .closeup{margin:0}
+.hearth i{position:absolute;width:3px;height:4px;top:57%;background:#ffe5a0;border-radius:50%;box-shadow:0 0 6px #ff9203;animation:firefly 2.9s ease-out infinite}
+@keyframes firefly{0%,100%{opacity:0}22%{opacity:1}55%{translate:7px -43px}100%{translate:-6px -100px}}
+#modal.nightfall{max-width:min(94vw,860px);text-align:center;background:#101821}
+.nightfall #content{padding:0}
+.nightfall .close{display:none}
+.night-view{position:relative;overflow:hidden;aspect-ratio:2.08;background:linear-gradient(transparent 65%,#101821),url(img/glen.webp) center 26%/cover}
+.night-view:before{content:'';position:absolute;inset:0;background:linear-gradient(#060d26f5,#122541a3,#101821);animation:dusk 4.6s both}
+@keyframes dusk{0%{opacity:.07}33%,58%{opacity:.92}85%,100%{opacity:0}}
+.stars,.moonrise,.sunrise{position:absolute;inset:0;opacity:0}
+.stars{animation:starlit 4.6s both}
+.stars i{position:absolute;border-radius:50%;width:2px;height:2px;background:#fff;box-shadow:0 0 5px white}
+@keyframes starlit{25%,65%{opacity:0}40%,55%{opacity:.93}}
+.moonrise,.sunrise{width:7%;aspect-ratio:1;top:18%;left:55%;color:#fbf6db;animation:moonArc 4.6s both}
+.moonrise svg,.sunrise svg{width:100%;height:100%;stroke-width:1;filter:drop-shadow(0 0 12px #fff)}
+.sunrise{top:12%;left:78%;color:#fff4b1;animation:sunArc 4.6s both}
+@keyframes moonArc{8%{opacity:0;transform:translate(260%,140%)}32%,50%{opacity:1}66%{opacity:0;transform:translate(-260%,115%)}}
+@keyframes sunArc{54%{opacity:0;transform:translate(45%,140%)}83%,100%{opacity:1;transform:none}}
+.night-copy{padding:0 16px 25px;position:relative}
+.night-copy span{font:15px Georgia;letter-spacing:.13em;color:var(--gold)}
+.night-copy h1{font-style:italic;margin:12px 0 24px}
+@media(prefers-reduced-motion:reduce){.night-view:before,.stars,.hearth i{display:none}.sunrise{opacity:1}}

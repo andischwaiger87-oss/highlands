@@ -1,6 +1,6 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
 const nodes={}
-const node=()=>({style:{},dataset:{},focus(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(){}})
+const node=()=>({style:{},dataset:{},focus(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(){}})
 let data
 const context=vm.createContext({console,assert,window:{addEventListener(){}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(){}},localStorage:{getItem(){return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(){}})
 for(const f of ['story','books','reading','atmosphere','movement','cottage','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
@@ -19,19 +19,44 @@ assert($('#spots').innerHTML.includes('Runenstein'))
 for(const [i,keys] of ['w','wd','d','sd','s','sa','a','wa'].entries()){
  x=50;y=84;stopMotion(true);held=Object.fromEntries([...keys].map(k=>[k,true]))
  for(let j=0;j<12;j++)frame(previous+30)
- assert.equal(gait.heading,i,'heading '+keys)
+ assert.equal(gait.heading,2*i,'heading '+keys)
 }
 held={};scene('glen',true)
+for(const interval of [16,100,250,500]){
+ scene('glen',true);approach(1)
+ for(let t=0;t<2500&&target;t+=interval)frame(previous+interval)
+ assert.equal(s.place,'shore','missed shore at '+interval+' ms/frame')
+}
+scene('glen',true)
 for(let turn=-50;turn<=50;turn++){
- for(let dir=0;dir<8;dir++){
-  let theta=(turn*8+dir)*PI/4
-  gait.heading=direction(theta)
+ for(let dir=0;dir<16;dir++){
+  let theta=(turn*16+dir)*PI/8
+  gait.heading=direction(theta,16)
   assert.equal(gait.heading,dir)
-  for(const moving of [false,true]){pose(moving);assert(poses[requested.name]);assert(requested.index>=0&&requested.index<4)}
+  for(const moving of [false,true]){
+   pose(moving);assert(poses[requested.name]);assert(requested.index>=0&&requested.index<(moving&&dir%2===0?8:4))
+  }
  }
 }
-let before=lastDraw;poses.walk.complete=false;gait.heading=2;pose(true);assert.equal(lastDraw,before);poses.walk.complete=true
 stopMotion(true)
+const headings=new Set([0])
+for(let i=0;i<21;i++){turnToward(.016,PI);headings.add(gait.heading)}
+assert.deepEqual([...headings],[0,1,2,3,4,5,6,7,8])
+turnToward(.016,-PI);assert.equal(gait.heading,8)
+for(let i=0;i<8;i++){gait.phase=i/2;pose(true);assert.equal(requested.index,i)}
+let before=lastDraw;poses.step2.complete=false;loadFallback(2);poses.walk.complete=false;gait.heading=4;pose(true)
+assert.equal(lastDraw,before);poses.walk.complete=true;pose(true);assert(lastDraw.startsWith('walk:'))
+poses.step2.complete=true;pose(true);assert(lastDraw.startsWith('step2:'))
+stopMotion(true)
+const write=localStorage.setItem
+localStorage.setItem=()=>{throw Error('quota')}
+save(true);assert.equal(receipt.className,'problem');assert(!persistent)
+localStorage.setItem=write
+x=37;y=81;save(true);assert.equal(receipt.className,'confirmed');assert(persistent)
+assert(saveSummary().includes('Automatisch gespeichert um'))
+s.position=JSON.parse(localStorage.getItem(key)).position
+x=0;y=0;scene('glen',true);assert.equal(x,37);assert.equal(y,81)
+delete s.position
 frame(500);map();command('travel-summit');assert.equal(s.place,'glen')
 visit('shore')
 for(const id of ['bridge','boat']){
@@ -39,7 +64,11 @@ for(const id of ['bridge','boat']){
 }
 visit('glen')
 solve('dawn',orders.dawn)
-visit('house');interact('rest');assert($('#content').innerHTML.includes('Bis morgen ruhen'));command('rest');assert.equal(s.day,2);command('reset');assert($('#content').innerHTML.includes('Spielstand löschen'));command('menu');closePanel()
+visit('house');interact('rest');assert($('#content').innerHTML.includes('Bis morgen ruhen'))
+command('rest');assert.equal(opened,'sleep');assert($('#content').innerHTML.includes('nightClock'))
+assert.equal(JSON.parse(localStorage.getItem(key)).day,2)
+command('wake');command('wake');assert.equal(s.day,2);assert.equal(s.min,480);assert(!modal.open)
+command('reset');assert($('#content').innerHTML.includes('Spielstand löschen'));command('menu');closePanel()
 visit('house');interact('build');command('chair');command('toggle-2');command('finish');assert.equal(s.chair,1)
 interact('portrait');assert(seen('portrait'));closePanel()
 assert.equal(s.objects.length,14);assert(!s.visible[2]);assert.equal(s.visible[5],0)
@@ -71,7 +100,8 @@ for(const id of ['owl','raven','deer','fox'])discover(id)
 solve('box',[5,2,7,3].flatMap((n,i)=>Array(n).fill(i)),true)
 assert.equal(s.done.length,Object.keys(puzzles).length)
 for(let key of Object.keys(notes))discover(key)
-visit('library');assert($('#spots').innerHTML.includes('way left-edge'));interact('shelf')
+visit('library');y=floor();position();assert.equal(hero.style.height,'54%')
+assert($('#spots').innerHTML.includes('way left-edge'));interact('shelf')
 assert.equal(new Set(volumes.flat().map((_,id)=>cover(id).split('style=')[1].split('>')[0])).size,30)
 assert(Object.keys(puzzles).every(id=>detail(id).length>0))
 for(const id of Object.keys(places)){scene(id);air(7.5)}

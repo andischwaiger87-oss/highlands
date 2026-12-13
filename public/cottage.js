@@ -54,10 +54,11 @@ function edit(enabled){
   '<div id="catalog">'+furniture.map(([label],i)=>act('pick-'+i,furnitureArt(i)+'<small>'+label+'</small>','sample')).join('')+'</div><div class="inline" id="tools"></div>'
   showTools()
  }
- save();furnish()
+ if(!enabled)save(true)
+ furnish()
 }
 function adjustRoom(key,val){
- if(key==='finish'){edit(false);toast('Einrichtung gespeichert');return}
+ if(key==='finish'){edit(false);return}
  if(key==='undoRoom'){Object.assign(s,JSON.parse(roomBefore));edit(false);toast('Änderungen verworfen');return}
  if(key==='pick'||key==='toggle'){
   selectedPiece=+val

@@ -15,10 +15,16 @@ Git-Repository `andischwaiger87-oss/highlands`, Produktionsbranch `main`, Framew
 ## Steuerung
 
 - Ziele anklicken oder antippen, um hinzulaufen und sie zu untersuchen.
-- WASD oder Pfeiltasten bewegen Maeve in acht Richtungen. Halte die Umschalttaste zum Beschleunigen. E wählt ein nahes Ziel aus.
+- WASD oder Pfeiltasten bewegen Maeve in acht Richtungen. Der Gang hat acht Phasen, beim Drehen sind 16 Blickwinkel möglich. Halte die Umschalttaste zum Beschleunigen. E wählt ein nahes Ziel aus.
 - M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster oder öffnet das Menü.
 - Beschriftete goldene Wegweiser führen in andere Bereiche. Im Cottage kannst du mit dem Regler unter dem Fernrohr von der Insel zum Gipfel schwenken.
 - Wähle im Cottage „Einrichten“. Tippe eines von 14 Stücken an und ziehe es im Raum an seinen Platz. Die Leiste lässt sich seitlich scrollen. Du kannst Stücke wegstellen, spiegeln und von 60 bis 140 Prozent skalieren. Für Teppich und Sessel gibt es jeweils drei Varianten. „Verwerfen“ stellt den Zustand beim Öffnen wieder her, „Fertig“ oder Esc übernimmt deine Einrichtung.
+
+## Spielstand
+
+Das Spiel sichert Fortschritt, Einrichtung und Rätsel automatisch. Wenn Maeve stehen bleibt, merkt es sich auch ihre Position. Ein Häkchen bestätigt wichtige Speicherungen, im Menü steht die letzte Speicherzeit. Beim Rasten am Kamin wird der nächste Morgen um 08:00 Uhr sofort gespeichert. Du kannst die Animation überspringen.
+
+Der Spielstand liegt nur in diesem Browser auf diesem Gerät. Beim Löschen der Websitedaten geht er verloren. Ist der Browserspeicher gesperrt oder voll, erscheint eine Warnung.
 
 ## Umfang und Tests
 
