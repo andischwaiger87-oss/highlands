@@ -39,9 +39,10 @@ function leaflet(){
 }
 function lostPage(){
  const goal=objective()
+ const dest=canTravel(goal[2])?goal[2]:goal[2]==='library'&&canTravel('house')?'house':'glen'
  panel('lostpage','Am Sternengrat','Eine Lücke in der Scheibe',detail('window')+
   paragraph(lostWords)+voiceButton('lostPage')+
-  paragraph(goal[1])+buttons(primary('travel-'+goal[2],'Zurück · '+places[goal[2]][0]),act('close','Hier bleiben')))
+  paragraph(goal[1])+buttons(primary('travel-'+dest,'Zurück · '+places[dest][0]),act('close','Hier bleiben')))
 }
 const endings={
  stay:{
@@ -69,7 +70,7 @@ function lookHome(){
  const id=seen('reunion')?'tea':s.visible[9]?'chair':s.cupDay?'blue':mark!==undefined?'book':s.visible[3]?'lamp':'ordinary'
  const title=id==='book'?'Lesezeichen · '+titleOf(mark)[0]:'Loch Aster · Tag '+s.day
  panel('homeward','','',room+'<section>'+tag(title)+'<h1>Morgen früh</h1>'+paragraph(homeThoughts[id])+
-  buttons(act('gate','Zurück zum Sternentor'),voiceButton('home_'+id),act('travel-house','Das Cottage besuchen'))+'</section>','threshold')
+  buttons(act('gate','Zurück zum Sternentor'),voiceButton('home_'+id),canTravel('house')?act('travel-house','Das Cottage besuchen'):act('map','Zur Karte'))+'</section>','threshold')
  speak('home_'+id)
 }
 function gate(branch){

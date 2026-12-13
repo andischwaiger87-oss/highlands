@@ -18,13 +18,14 @@ Eine Spielminute vergeht beim Erkunden in fünf Sekunden. Beim Lesen, im Vorspan
 
 Wer an einem Ort eine Weile stehen bleibt, kann „Innehalten“ antippen oder I drücken. Verpasste Gelegenheiten kehren wieder. Im Tagebuch stehen unter „Stille Augenblicke“ nur die selbst entdeckten Szenen. Sie sind für beide Enden freiwillig.
 
-Unter „Maeves Stimme“ lässt sich die blaue Tasse mit der Spielstimme und mit Sarah vergleichen. Beide Tasten spielen nur eine Vorschau. Die Sprachdateien im Spiel bleiben unverändert.
+Sarah spricht Maeve auf Deutsch. Unter „Maeves Stimme“ kannst du ihre Erzählung von der blauen Tasse hören.
 
 ## Steuerung
 
 - Ziele anklicken oder antippen, um hinzulaufen und sie zu untersuchen.
 - Über „In den Rucksack legen“ nimmst du einen Fund mit. Wenn du ihn liegen lässt, merkt sich das Tagebuch den Fundort und ein Rucksacksymbol markiert die Stelle. Gelöste Rätsel bleiben gelöst.
 - WASD oder Pfeiltasten bewegen Maeve in acht Richtungen. Der Gang hat acht Phasen, beim Drehen sind 16 Blickwinkel möglich. Halte die Umschalttaste zum Beschleunigen. E wählt ein nahes Ziel aus.
+- Auf der Karte erscheinen nur Orte, die Maeve in diesem Spiel besucht hat. Wohnstube und Bibliothek teilen sich den Cottage-Marker. Nach dem ersten Besuch der Bibliothek öffnet er die Raumauswahl.
 - M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster oder öffnet das Menü.
 - Beschriftete goldene Wegweiser führen in andere Bereiche. Im Cottage kannst du mit dem Regler unter dem Fernrohr von der Insel zum Gipfel schwenken.
 - Wähle im Cottage „Einrichten“. Tippe eines von 14 Stücken an und ziehe es im Raum an seinen Platz. Die Leiste lässt sich seitlich scrollen. Du kannst Stücke wegstellen, spiegeln und von 60 bis 140 Prozent skalieren. Für Teppich und Sessel gibt es jeweils drei Varianten. „Verwerfen“ stellt den Zustand beim Öffnen wieder her, „Fertig“ oder Esc übernimmt deine Einrichtung.
@@ -53,11 +54,11 @@ Die [Spielmusik](SUNO.md) wechselt mit dem Ort und tritt bei Sprachausgabe in de
 
 Im Menü unter „Maeves Stimme“ lassen sich die Lautstärke und die automatische Wiedergabe regeln. Zum Vergleichen kannst du dort eine lokale Sprechprobe zur Musik abspielen. Beim Schließen wird die Datei wieder freigegeben. Über „Maeve hören“ kannst du die Beschreibungen von Tieren, Fundstücken und anderen Entdeckungen immer wieder abspielen. An verschlossenen Wegen, bei Rätseln und aufgedeckten Hinweisen spricht Maeve nur auf Wunsch. Der Hauptschalter für Ton gilt auch für die Stimme. Ohne installierte Aufnahmen funktioniert das Spiel vollständig mit Text.
 
-Die festen Texte stehen in `public/story.js`, `public/threshold.js` und `public/lines.js`. Die Erzeugung liest keine persönlichen Texte aus dem Spiel. Sie läuft einmalig außerhalb des Browsers mit ElevenLabs Multilingual v2. Die Audiodateien werden öffentlich mit dem Spiel ausgeliefert.
+Die festen Texte stehen in `public/story.js`, `public/threshold.js` sowie in `public/lines.js` und `public/wildlife.js`. Die Erzeugung liest keine persönlichen Texte aus dem Spiel. Sie läuft einmalig außerhalb des Browsers mit ElevenLabs v4. Die Audiodateien werden öffentlich mit dem Spiel ausgeliefert.
 
 1. Hinterlege `ELEVENLABS_API_KEY` als GitHub Actions Secret. Der Schlüssel gehört weder in eine Datei im Repository noch in die Website.
-2. Starte unter Actions den Workflow „Maeve sprechen lassen“ auf main. Wähle mit der Voice-ID zunächst `sample` für die blaue Tasse. Höre sie im Spielmenü an.
-3. Wähle `story` für die Geschichte und danach `interactions` für Aufgaben, Hinweise und verschlossene Wege. Alternativ löst eine Änderung an `production/request.json` auf main mit dem Inhalt `{"voice":"VOICE_ID","mode":"sample"}` den Lauf aus. Jeder Lauf kann ElevenLabs-Guthaben verbrauchen. Das Limit beträgt 12.000 neue Zeichen pro Lauf. Fertige Dateien mit gleicher Stimme, gleichen Einstellungen und gleichem Text werden wiederverwendet.
+2. `production/request.json` enthält Sarahs Voice-ID. Eine Änderung an dieser Datei auf main startet die Aufnahme. Der Modus `audition` erzeugt eine separate Probe. Im Modus `full` verwendet der Workflow die Probe weiter und spricht alle übrigen Texte mit szenenspezifischen Regieanweisungen ein.
+3. Der vollständige Lauf darf bis zu 22.500 neue Zeichen verarbeiten und verbraucht ElevenLabs-Guthaben. Bereits erzeugte Aufnahmen mit identischen Einstellungen werden wiederverwendet. Die alten Teilmodi `sample`, `story` und `interactions` verwenden Multilingual v2 und überschreiben Teile der aktiven Stimme.
 
 Der Workflow speichert MP3s in `public/voice` und aktualisiert nach einem vollständigen Lauf das Verzeichnis `bank.js`. Zum Prüfen ohne Guthabenverbrauch dienen `node production/record.mjs plan` und `node --test production/record.test.mjs`.
 

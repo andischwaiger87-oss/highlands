@@ -1,6 +1,6 @@
 // Coordinates are percentages of each panorama, measured from the top left.
 const places={
- glen:['Glen Aster','mountain',30,65,''],
+ glen:['Glen Aster','mountain',15,60,''],
  house:['Mein Cottage','house',19,83,''],
  shore:['Loch Aster','water',61,80,''],
  wood:['Eichenhain','leaf',82,46,'Öffne das Tor am Seeufer.'],

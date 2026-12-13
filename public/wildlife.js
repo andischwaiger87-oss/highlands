@@ -140,11 +140,12 @@ function observe(){
  resetMoment()
  if(!s.moments.includes(id)){s.moments.push(id);save()}
  readMoment(id)
+ speak('moment_'+id)
 }
 function readMoment(id){
  if(!s.moments.includes(id))return
  const [,,title,words]=moments[id]
- panel('moment','Stille Augenblicke · '+places[id][0],title,paragraph(words)+buttons(primary('close','Verweilen'),act('moments','Im Tagebuch ansehen')))
+ panel('moment','Stille Augenblicke · '+places[id][0],title,paragraph(words)+buttons(primary('close','Verweilen'),voiceButton('moment_'+id),act('moments','Im Tagebuch ansehen')))
 }
 function momentJournal(){
  panel('moments','Maeves Tagebuch','Stille Augenblicke',

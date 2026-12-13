@@ -1,4 +1,4 @@
-places.library=['Bibliothek','book',11,58,'']
+places.library=['Bibliothek','book']
 spots.house.push([85,27,'book','Bibliothek','@library'])
 spots.library=[
  [6,53,'back','Zum Cottage','@house'],[22,33,'book','Bücherregal','shelf'],

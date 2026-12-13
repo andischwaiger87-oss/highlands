@@ -372,8 +372,31 @@ function panel(id,sub,title,body,cls=''){
 const buttons=(...list)=>'<div class="row">'+list.join('')+'</div>'
 const primary=(id,label)=>act(id,label,'btn gold')
 const paragraph=t=>'<p>'+t+'</p>'
+// A walkable passage can be a first visit. A shortcut never can.
+function canTravel(id){
+ return s.visited.includes(id)&&accessible(id)
+}
 function map(){
- panel('map','','','<div class="chart">'+Object.entries(places).map(([id,[name,img,a,b]])=>'<button class="pin '+(id===s.place?'current':'')+'" style="left:'+pct(a)+';top:'+pct(b)+'" data-do="travel-'+id+'"><span class="round">'+icon(accessible(id)?img:'lock')+'</span><span>'+name+'</span></button>').join('')+'</div><div class="mapfooter"><h2>Loch Aster</h2><span id="travel">Wähle ein Ziel für die Schnellreise.</span></div>','map')
+ const rooms=canTravel('library')
+ const pins=Object.entries(places).map(([id,[name,img,a,b]])=>{
+  const cottage=id==='house'&&rooms
+  if(id==='library'||(!cottage&&!canTravel(id)))return ''
+  const here=id===s.place||(cottage&&s.place==='library')
+  const action=cottage?'rooms':'travel-'+id
+  const label=cottage?'Mein Cottage · Räume auswählen':name
+  return '<button class="pin'+(here?' current':'')+'"'+(here?' aria-current="location"':'')+' aria-label="'+label+'" style="left:'+pct(a)+';top:'+pct(b)+'" data-do="'+action+'"><span class="round">'+icon(img)+'</span><span>'+name+(cottage?' '+icon('book'):'')+'</span></button>'
+ }).join('')
+ const location=s.place==='library'?'Bibliothek im Cottage':places[s.place][0]
+ const help=s.visited.length===1?'Neue Orte erscheinen nach deinem ersten Besuch.':'Wähle einen besuchten Ort für die Schnellreise.'
+ panel('map','','','<div class="chart">'+pins+'</div><div class="mapfooter"><h2>'+location+'</h2><span>'+help+'</span></div>','map')
+}
+function cottageRooms(){
+ const choices=['house','library'].filter(canTravel).map(id=>{
+  const label=id==='house'?'Wohnstube':'Bibliothek'
+  const here=id===s.place
+  return '<button class="roomChoice" data-do="travel-'+id+'"'+(here?' aria-current="location"':'')+'><img alt="" src="img/'+id+'.webp"><span>'+icon(here?'check':places[id][1])+label+'</span></button>'
+ }).join('')
+ panel('rooms','Schnellreise','Mein Cottage','<div class="roomChoices">'+choices+'</div>'+buttons(act('map',icon('map')+'Zur Karte')))
 }
 function keepsake(id){
  if(id==='portrait')return '<img class="miniature" src="img/portrait.webp" alt="">'
@@ -520,7 +543,7 @@ function result(id){
  }
  const p=puzzles[id],next=portals[id],goal=objective()
  panel('result','Rätsel gelöst',p[1],pickup(id)+detail(id)+paragraph(p[6])+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
- buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):leaveFind(id,'Weiter erkunden'),voiceButton(id),next?act('close','Hier bleiben'):act('map','Karte')))
+ buttons(next?primary('passage-'+id,'Weiter · '+places[next][0]):leaveFind(id,'Weiter erkunden'),voiceButton(id),next?act('close','Hier bleiben'):act('map','Karte')))
 }
 function win(id){
  const first=!done(id)
@@ -535,8 +558,14 @@ function command(cmd){
  if(key==='observe')return observe()
  if(key==='moments')return momentJournal()
  if(key==='memory')return readMoment(val)
+ if(key==='rooms'&&opened==='map'&&canTravel('library'))return cottageRooms()
+ if(key==='passage'){
+  if(opened==='result'&&portals[val]&&done(val)&&spots[s.place].some(sp=>sp[4]===val))return scene(portals[val])
+  return
+ }
  if(key==='travel'){
-  if(!accessible(val)){$('#travel').textContent=places[val][4];return}
+  if(!canTravel(val))return
+  if(val===s.place)return closePanel()
   return scene(val)
  }
  if(key==='replay')return showOpening(true)
