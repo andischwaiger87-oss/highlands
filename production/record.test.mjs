@@ -57,3 +57,30 @@ test('standalone German audition keeps active game recordings intact',async t=>{
  assert.equal(bank(),before)
  await makeVoice({...opts,mode:'audition',send:()=>assert.fail('duplicate')})
 })
+
+test('full German recording reuses the audition and switches every line together',async t=>{
+ const dir=mkdtempSync(join(process.cwd(),'full-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const opts={voice:'testvoice1234567890',key:'test',dir}
+ const bank=()=>JSON.parse(readFileSync(join(dir,'bank.js'),'utf8').replace('const voiceBank = ',''))
+ const clip=()=>new Response('ID3'+'a'.repeat(1600))
+ await makeVoice({...opts,mode:'sample',send:clip})
+ await makeVoice({...opts,mode:'audition',send:clip})
+ const old=bank()
+ let count=0
+ const send=async(url,{body})=>{
+  const {model_id,text,language_code}=JSON.parse(body)
+  assert.equal(model_id,'eleven_v4')
+  assert.equal(language_code,'de')
+  assert(!text.includes('kleine blaue Tasse'))
+  if(++count===3)return new Response('error',{status:403})
+  return clip()
+ }
+ await assert.rejects(makeVoice({...opts,mode:'full',send}),/403/)
+ assert.deepEqual(bank(),old)
+ await makeVoice({...opts,mode:'full',send})
+ assert.match(bank().cup,/^audition-/)
+ assert(bank().moment_library&&bank().intro&&bank().hint_frame&&bank().ending_beyond_pip)
+ assert.equal(count,Object.keys(bank()).length)
+ await makeVoice({...opts,mode:'full',send:()=>assert.fail('duplicate')})
+})

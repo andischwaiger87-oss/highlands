@@ -37,6 +37,7 @@ const lockedWords={bridge:'Im Tor fehlt ein sonnenförmiger Splitter.',boat:'Um 
 const lostWords='Im Kristall spiegelt sich meine Bibliothek. Ein Luftzug blättert durch ein Buch. Ich kenne den Einband.'
 function interactionLines(){
  const script={lostPage:lostWords}
+ for(const [place,entry] of Object.entries(moments))script['moment_'+place]=entry[3]
  for(const [id,line] of Object.entries(lockedWords))script['locked_'+id]=line
  for(const [id,p] of Object.entries(puzzles)){
   script['task_'+id]=p[3]
