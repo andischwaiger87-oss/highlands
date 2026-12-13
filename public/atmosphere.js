@@ -99,8 +99,9 @@ function wings(t,id){
  const sky=id!=='wood'
  for(let i=1;i<=(sky?7:4);i++){
   const speed=.034+i*.0001,beat=t*(sky?5.8:19)+i,side=sin(beat),L=(3.5+i*.86)*h/870
-  const X=sky?w*(phase(t*speed+.2)-.08)+i*w*.023:w*(.33+.21*sin(.44*t+i)+.046*sin(t*1.1))
-  const Y=sky?h*(.155+.033*sin(t*.63+i*.32)+.009*Math.abs(4-i)):h*(.67+.1*sin(t*.75+i)+.024*sin(t*2.9+i))
+  const flee=sky?0:1-smooth(5,22,Math.hypot(x-33,y-70))
+  const X=sky?w*(phase(t*speed+.2)-.08)+i*w*.023:w*(.33+.21*sin(.44*t+i)+.046*sin(t*1.1)+flee*.08*cos(i*4))
+  const Y=sky?h*(.155+.033*sin(t*.63+i*.32)+.009*Math.abs(4-i)):h*(.67+.1*sin(t*.75+i)+.024*sin(t*2.9+i)-flee*.19)
   ctx.save();ctx.translate(X,Y);ctx.rotate(.2*cos(t+i))
   ctx.fillStyle=sky?'#161e24d9':i%2?'#fbe3ad':'#cd9458'
   for(let sign of [-1,1]){
@@ -131,30 +132,31 @@ function drift(t,id){
  }
 }
 function northernLights(t,id){
+ const intensity=(1-.84*valley.day)*(1-.9*valley.cloud)
  if(id==='summit'){
   ctx.save();ctx.globalCompositeOperation='screen'
   for(let i=0;i<100;i++){
    let u=i*.008+.035,v=.18+.047*sin(u*13+t*.81)+.024*sin(u*27+t*.67),height=.17+.069*cos(8*u+t)
-   glow(u*w,(v-height*.5)*h,w*.019,h*height,'#35ffc0',.095*(1+sin(u*18+t)))
+   glow(u*w,(v-height*.5)*h,w*.019,h*height,'#35ffc0',intensity*.095*(1+sin(u*18+t)))
   }
   ctx.restore()
   glow(w*.492,h*.57,h*.154,h*.19,'#99f4ff',.20+.13*sin(t*2.8))
  }
  for(let i=0;i<65;i++){
   const [a,b,c]=weatherPoints[i],pulse=sin(t*(1+c*2)+28*b)
-  if(pulse>.57)glow(w*a,h*b*.254,3+c*2,3+c*2,'#deefff',pulse-.45)
+  if(pulse>.57)glow(w*a,h*b*.254,3+c*2,3+c*2,'#deefff',intensity*(pulse-.45))
  }
  const v=phase(t/14)
  if(v<.13){
   let X=w*(.6-.28*v/.13),Y=h*(.06+.19*v/.13)
-  ctx.save();ctx.strokeStyle='#b9fffd';ctx.globalAlpha=sin(PI*v/.13);ctx.beginPath()
+  ctx.save();ctx.strokeStyle='#b9fffd';ctx.globalAlpha=intensity*sin(PI*v/.13);ctx.beginPath()
   ctx.moveTo(X,Y);ctx.lineTo(X+w*.048,Y-h*.032);ctx.stroke();ctx.restore()
  }
 }
 function sunbeams(t,id){
  const [u,v]=id==='glen'?[.921,.208]:id==='wood'?[.332,.079]:[.684,.106]
  ctx.save();ctx.globalCompositeOperation='screen'
- let intensity=.11+.06*sin(t*.73)
+ let intensity=(.11+.06*sin(t*.73))*valley.day*(1-valley.cloud)
  glow(w*u,v*h,h*.21,h*.21,'#ffd174',intensity*1.5)
  for(let i=0;i<6;i++){
   const [a,b,c]=weatherPoints[i],X=u*w,Y=v*h
@@ -168,7 +170,8 @@ function sunbeams(t,id){
 }
 // Two lights cross paths, wait for each other, then leave together.
 function companions(t,id){
- let period=(seen('unicorn')||seen('alien'))?32:47
+ if(moment.age)return
+ let period=(seen('unicorn')||seen('alien'))?75:118
  let age=phase((t+4)/period)*period
  if(age>13||id==='house')return
  let p=age/13,k=sin(PI*p),spread=.16*Math.pow(1-p,3)+.016
@@ -181,7 +184,7 @@ function companions(t,id){
  }
 }
 function animateScene(t,id){
- const night=s.min>=1230||s.min<360
+ const night=valley.day<.41
  const outside=['wood','glen','shore'].includes(id)
  if(outside)hillWeather(t,id,night)
  if(id==='library'||id==='house')hearthLight(t,id)
@@ -200,7 +203,7 @@ function animateScene(t,id){
  mist(t,id)
  if(id==='glen')plume(t)
  if(outside){
-  if(!night){sunbeams(t,id);wings(t,id)}
+  if(!night){sunbeams(t,id);if(valley.rain<.38)wings(t,id)}
   drift(t,id)
  }
  if(id==='wood'||id==='cave')falls(t,id)
@@ -277,7 +280,7 @@ function hillWeather(t,id,night){
 function hearthLight(t,id){
  const library=id==='library'
  const x0=library?.564:.49,y0=library?.28:.382
- const strength=.5+.23*sin(.46*t)+.18*cos(.71*t)
+ const strength=(.5+.23*sin(.46*t)+.18*cos(.71*t))*(.12+.88*valley.day)*(1-.78*valley.cloud)
  glow(w*x0,y0*h,w*.19,h*.25,'#ffc980',.16*strength)
  for(let i=0;i<22;i++){
   const [a,b,c]=weatherPoints[176+i],p=phase(b+t*(.034+.022*c))

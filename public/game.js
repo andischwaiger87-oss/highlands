@@ -44,7 +44,7 @@ const tag=t=>'<div class="eyebrow">'+t+'</div>'
 const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
 const key='highlands.aster.1'
 function fresh(){
- return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],visited:['glen'],boards:{},chair:0,rug:0,
+ return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],moments:[],visited:['glen'],boards:{},chair:0,rug:0,
  objects:[[33,83],[46,86],[78,80],[62,76],[40,85]],visible:[1,1,1,1,1]}
 }
 let persistent=true,loadNotice=''
@@ -104,7 +104,7 @@ function toast(message){
  clearTimeout(toastID);$('#toast').textContent=message;$('#toast').className='show'
  toastID=setTimeout(()=>$('#toast').className='',3100)
 }
-let audio,master,wind
+let audio,master
 function startSound(allowIntro=false){
  if((openingActive&&allowIntro!==true)||!s.sound||!window.AudioContext)return
  if(audio){
@@ -113,20 +113,7 @@ function startSound(allowIntro=false){
   return
  }
  audio=new AudioContext();master=audio.createGain();master.gain.value=openingActive?0:.45;master.connect(audio.destination);beginScore()
- const noise=audio.createBuffer(1,audio.sampleRate*5,audio.sampleRate),a=noise.getChannelData(0)
- for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
- let source=audio.createBufferSource(),filter=audio.createBiquadFilter(),lfo=audio.createOscillator(),gain=audio.createGain()
- wind=audio.createGain();source.buffer=noise;source.loop=true;filter.type='lowpass';filter.frequency.value=680
- lfo.frequency.value=.11;gain.gain.value=300;lfo.connect(gain).connect(filter.frequency)
- source.connect(filter).connect(wind).connect(master);wind.gain.value=.14;source.start();lfo.start()
- setInterval(()=>{
-  if(openingActive||!s.sound||document.hidden||modal.open||sourceTrack)return
-  if(s.place==='house'||s.place==='library'){tone(130,.6,.05);return}
-  if(Math.random()<.22){duet();return}
-  if(['isle','cave','summit'].includes(s.place)){tone(220,3,.05);tone(329.6,2,.03,.3);return}
-  const f=1450+Math.random()*600
-  for(let i=0;i<3;i++)tone(f*(i===1?1.18:1),.18,.032,.17*i,1.22)
- },7400)
+ startNature()
 }
 function tone(f,d=.25,vol=.09,delay=0,end=1){
  if(!audio||!s.sound)return
@@ -144,11 +131,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()
 window.addEventListener('pointerdown',startSound)
 function time(){
  let m=Math.floor(s.min)%1440
- const dawn=clamp((m-315)/100,0,1),dusk=clamp((1290-m)/130,0,1)
- const dayLight=Math.min(dawn,dusk)
- const morning=clamp((780-m)/240,0,1)*dayLight
- land.style.filter=['glen','shore','wood'].includes(s.place)?
-  'brightness('+(.55+.45*dayLight+.06*morning)+') saturate('+(.72+.28*dayLight-.12*morning)+') hue-rotate('+12*(1-dayLight)+'deg)':''
+ lightScene()
  $('#clock').innerHTML=icon(m<360||m>=1230?'moon':'sun')+'Tag '+s.day+'<i></i>'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 }
 function tick(n,announce=true){
@@ -226,7 +209,7 @@ function scene(id,initial=false){
  walkingLast=false;stopMotion(true)
  land.src='img/'+id+'.webp'
  if(!initial)land.animate([{opacity:.18},{opacity:1}],{duration:570})
- if(wind)wind.gain.value=(id==='house'||id==='library')?.04:id==='cave'?.24:id==='shore'?.20:.14
+ enterValley(initial)
  glimpse=false;hud();markers();scheduleTrace();furnish();resize();save(true)
 }
 function resize(){
@@ -312,6 +295,8 @@ function air(t){
   ctx.beginPath();ctx.arc(X,Y,c*.33,0,Math.PI*2);ctx.fill()
  }
  animateScene(t,id)
+ flock(t,id)
+ paintFront(id)
  if(glimpse&&id==='shore'&&!seen('light')){
   for(let i=0;i<3;i++){
    ctx.beginPath();ctx.fillStyle='#beffff';ctx.shadowColor='#12ffff';ctx.shadowBlur=7
@@ -319,14 +304,7 @@ function air(t){
   }
   ctx.shadowBlur=0
  }
- if(done('heart')&&id!=='house'&&id!=='library'&&id!=='cave'&&s.day===(s.rainDay||1)){
-  ctx.strokeStyle='#c2e6ff47';ctx.lineWidth=1;ctx.beginPath()
-  for(let i=1;i<=220;i++){
-   let f=(i%7+6)*67,X=w*((i*.618034+t*f*.00017)%1),Y=h*((i*.384+t*f*.001)%1)
-   ctx.moveTo(X,Y);ctx.lineTo(X+1.5,Y+f*.014)
-  }
-  ctx.stroke()
- }
+ drawMoment(id)
 }
 // Reduce only the resolution of translucent particles on slower devices.
 let previous=0,lastAir=0,slowFrames=0,lowEffects=false
@@ -357,7 +335,7 @@ function update(ms){
  if(document.hidden)return
  if(openingActive)return openingFrame(ms)
  const dt=clamp(elapsed,0,target ? .6 : .14)
- musicMix(dt)
+ musicMix(dt);mixNature()
  if(modal.open)return
  if(!lowEffects){
   slowFrames=elapsed>.068?slowFrames+1:Math.max(0,slowFrames-1)
@@ -369,6 +347,7 @@ function update(ms){
  const walking=moving?advance(dt):false
  if(walkingLast&&!walking&&!building)save(false)
  walkingLast=walking
+ advanceValley(dt,walking)
  if(!building&&!drag&&walking){
   let dest=clamp(x*w/100-innerWidth*.5,0,w-innerWidth)
   pan+=(dest-pan)*Math.min(1,dt*6)
@@ -377,8 +356,7 @@ function update(ms){
   position();proximity();checkNearby=false
  }
  if(ms-lastAir>(lowEffects?55:33)){
-  air(ms/1000);lastAir=ms
-  if(wind&&['glen','shore','wood'].includes(s.place))wind.gain.setTargetAtTime(.14+.042*gust(ms/1000,.5),audio.currentTime,.32)
+  air(valley.t);lastAir=ms
  }
 }
 
@@ -419,6 +397,7 @@ function journal(page=0){
  const lead=tag('Maeves Tagebuch · Tag '+s.day)+'<h1>Das Schweigen des Sees</h1>'+paragraph(intro)+voiceButton('intro')+
   '<div class="seals">'+s.done.length+' / '+Object.keys(puzzles).length+' Rätsel &ensp;·&ensp; '+s.visited.length+' / '+Object.keys(places).length+' Orte &ensp;·&ensp; '+s.seen.length+' / '+Object.keys(notes).length+' Funde</div>'+
   buttons(act('map',icon('map')+'Karte'),act('write',icon('pen')+'Schreibbuch'),
+   s.moments.length?act('moments',icon('star')+'Stille Augenblicke'):'',
    seen('leaflet')?act('leaflet','Traumblatt'):'',s.ending?act('ending','Epilog lesen'):'')
  const goal=page?'':(o?'<div class="todo">'+tag(places[o[2]][0])+o[1]+'</div>':'')+(marginNote()?paragraph(marginNote()):'')
  const pager=total>1?'<div class="pages">'+(page?act('page-'+(page-1),'‹ Neuer'):'<span></span>')+'<span>'+ (page+1)+' / '+total+'</span>'+(page+1<total?act('page-'+(page+1),'Älter ›'):'<span></span>')+'</div>':''
@@ -487,7 +466,7 @@ function hearth(){
 function sleepUntilMorning(){
  if(opened!=='rest')return
  const minutes=Math.floor(s.min)%1440,day=s.day
- s.day++;s.min=480;tick(0,false)
+ s.day++;s.min=480;enterValley(true);tick(0,false)
  const stars=Array.from({length:38},(_,i)=>'<i style="left:'+hash(i+1)*100+'%;top:'+hash(i+58)*45+'%"></i>').join('')
  const timeLabel=m=>'Tag '+(day+Math.floor(m/1440))+' · '+String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
  const night='<div class="night-view"><div class="stars">'+stars+'</div><div class="moonrise">'+icon('moon')+'</div><div class="sunrise">'+icon('sun')+'</div></div>'
@@ -553,6 +532,9 @@ function command(cmd){
  const [key,val]=cmd.split('-')
  if(opened==='sleep'&&(key==='close'||key==='wake'))return wake()
  if(building)return adjustRoom(key,val)
+ if(key==='observe')return observe()
+ if(key==='moments')return momentJournal()
+ if(key==='memory')return readMoment(val)
  if(key==='travel'){
   if(!accessible(val)){$('#travel').textContent=places[val][4];return}
   return scene(val)
@@ -848,6 +830,7 @@ addEventListener('keydown',e=>{
  let link={m:'map',j:'journal',r:'bag'}[k]
  if(link&&!e.repeat){opened===link?closePanel():command(link);return}
  if(modal.open)return
+ if(k==='i'&&!e.repeat&&moment.age)return observe()
  if(k==='e'&&!e.repeat)return nearest()
  if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k))return
  if(k!=='shift')e.preventDefault()
@@ -864,5 +847,4 @@ scene(s.place,true)
 requestAnimationFrame(frame)
 for(const name of ['house','shore','map'])new Image().src='img/'+name+'.webp'
 showOpening()
-setInterval(()=>{if(!openingActive&&!modal.open&&!document.hidden)tick(1,false)},30000)
 

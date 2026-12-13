@@ -13,6 +13,10 @@ function readProgress(raw){
   const needed={wood:'bridge',isle:'boat',cave:'spiral',summit:'door'}[v.place]
   if(needed&&!v.done.includes(needed))return null
   const state={...fresh(),place:v.place,day:v.day,min:v.min,sound:v.sound!==false,done:v.done,seen:v.seen,visited:v.visited}
+  if(v.moments!==undefined){
+   if(!ids(v.moments,moments)||!v.moments.every(id=>state.visited.includes(id)))return null
+   state.moments=v.moments
+  }
   const known=[...v.done,...v.seen]
   state.log=[...new Set([...(Array.isArray(v.log)?v.log.filter(id=>known.includes(id)):[]),...known])]
   // Legacy saves automatically owned every discovered keepsake. A new

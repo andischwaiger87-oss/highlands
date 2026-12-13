@@ -4,7 +4,7 @@ const node=()=>({style:{},dataset:{},querySelector(k){return this[k]??=node()},f
 let data,previousSave
 function loadGame(){
 const context=vm.createContext({events,console,assert,performance:{now:()=>1},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data;if(k==='highlands.aster.1.previous')return previousSave},setItem(k,v){if(k==='highlands.aster.1')data=v;if(k==='highlands.aster.1.previous')previousSave=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
-for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','lines','voice/bank','voice','saves','presentation','opening','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+for(const f of ['story','books','reading','atmosphere','valley','wildlife','nature','ground','movement','cottage','threshold','lines','voice/bank','voice','saves','presentation','opening','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 // Validate the installed recordings separately from the no-audio game tests.
 const bank=vm.runInContext('({...voiceBank})',context)
 const lines=vm.runInContext('voiceLines()',context)
@@ -415,3 +415,57 @@ opened='confirmLoad';command('restore');assert(!s.ending);assert.equal(s.place,'
 assert.equal(s.boards.desk[1],4)
 `,loadGame())
 console.log('Previous save recovery, validation and confirmed restore OK')
+
+data=previousSave=null
+vm.runInContext(`
+const front={start:40,end:110,storm:true}
+assert.equal(weatherAt({...front,age:10},false).rain,0)
+assert(weatherAt({...front,age:38},false).cloud>0)
+const peak=weatherAt({...front,age:61},false)
+assert.equal(peak.flash,1);assert.equal(peak.rain,1)
+assert.equal(weatherAt({...front,age:61,storm:false,dry:true},false).rain,0)
+assert.equal(weatherAt({...front,age:150},false).cloud,0)
+assert(weatherAt({...front,age:150},true).rain>0)
+assert.equal(lightAt(300),0);assert.equal(lightAt(720),1);assert.equal(lightAt(1350),0)
+valley.front={...front,age:60}
+valley.seconds=4.98;s.min=1439
+advanceValley(.05,false)
+assert.equal(s.day,2);assert.equal(s.min,0)
+const oldTime=valley.t
+menu();update(999);assert.equal(valley.t,oldTime);closePanel()
+const originalFront=valley.front
+s.done=['bridge','boat','spiral','door']
+assert.deepEqual(readProgress(JSON.stringify({...s,moments:undefined})).moments,[])
+assert(!readProgress(JSON.stringify({...s,moments:['library']})))
+for(const id of Object.keys(places)){
+ scene(id)
+ assert.equal(valley.front,originalFront)
+ assert.equal($('#sighting').hidden,true)
+ s.min=70;time();const dark=land.style.filter
+ s.min=690;time();assert.notEqual(land.style.filter,dark)
+ if(perches[id]){
+  x=perches[id][0]*100;y=floor()+2
+  advanceValley(.1,true);assert(wildlife.away)
+  air(valley.t)
+  x=6;y=100
+  for(let i=0;i<240;i++)advanceWildlife(.1)
+  assert(!wildlife.away);assert.equal(wildlife.flight,0)
+ }
+ assert(soundDirection(99,90).pan>0)
+ x=50;y=94
+ assert(soundDirection(20,94).pan<0);assert(soundDirection(50,94).level>soundDirection(50,65).level)
+ moment.wait=.04;waitForMoment(.09,true);assert(!moment.age)
+ moment.wait=.04;waitForMoment(.09,false);assert(!$('#sighting').hidden)
+ air(valley.t)
+ waitForMoment(22,false);assert(!moment.age);assert(!s.moments.includes(id))
+ moment.wait=.04;waitForMoment(.09,false)
+ command('observe');assert.equal(opened,'moment');assert(s.moments.includes(id))
+ command('moments');assert($('#content').innerHTML.includes('memory-'+id))
+ command('memory-'+id);assert($('#content').innerHTML.includes(moments[id][3]))
+ closePanel();waitForMoment(120,false);assert(!moment.age)
+}
+assert.equal(s.moments.length,8)
+assert.equal(readProgress(localStorage.getItem(key)).moments.length,8)
+journal();assert($('#content').innerHTML.includes('Stille Augenblicke'))
+`,loadGame())
+console.log('Weather, distance, 8 lighting profiles, wildlife, moments and migration OK')

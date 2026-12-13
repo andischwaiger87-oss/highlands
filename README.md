@@ -12,6 +12,14 @@ Ein deutschsprachiges Erkundungsspiel in acht Szenen. Maeve geht einem Rätsel u
 
 Git-Repository `andischwaiger87-oss/highlands`, Produktionsbranch `main`, Framework-Voreinstellung „None“, Build-Befehl `exit 0`, Ausgabeverzeichnis `public`. Es werden weder ein Backend noch externe Pakete oder Schlüssel benötigt.
 
+## Wetter und Beobachtungen
+
+Eine Spielminute vergeht beim Erkunden in fünf Sekunden. Beim Lesen, im Vorspann und in einem ausgeblendeten Tab ruht die Zeit. Das Wetter wandert mit Maeve durch die acht Orte. Eine Rast am Feuer beginnt einen neuen Morgen. Mit Kopfhörern kannst du am Ufer oder neben dem Wasserfall hören, wie sich die Richtung und die Entfernung verändern.
+
+Wer an einem Ort eine Weile stehen bleibt, kann „Innehalten“ antippen oder I drücken. Verpasste Gelegenheiten kehren wieder. Im Tagebuch stehen unter „Stille Augenblicke“ nur die selbst entdeckten Szenen. Sie sind für beide Enden freiwillig.
+
+Unter „Maeves Stimme“ lässt sich die blaue Tasse mit der Spielstimme und mit Sarah vergleichen. Beide Tasten spielen nur eine Vorschau. Die Sprachdateien im Spiel bleiben unverändert.
+
 ## Steuerung
 
 - Ziele anklicken oder antippen, um hinzulaufen und sie zu untersuchen.

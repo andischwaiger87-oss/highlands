@@ -71,6 +71,21 @@ async function run(){
     await page.evaluate(action=>command(action),cmd)
     await inspect(cmd)
    }
+   await page.evaluate(()=>command('voices'))
+   for(const id of ['sarah','original']){
+    await page.locator('[data-do="say-'+id+'"]').click()
+    await page.waitForFunction(id=>currentVoice?.id===id&&currentVoice.clip.currentTime>0,id)
+    await inspect(id)
+   }
+   await page.evaluate(()=>{scene('glen');moment.wait=0;waitForMoment(.1,false)})
+   const sight=page.locator('#sighting')
+   if(width<900)await sight.tap()
+   else await sight.click()
+   await page.locator('[data-do="moments"]').click()
+   await inspect('memories')
+   await page.locator('[data-do="memory-glen"]').click()
+   await inspect('moment')
+   assert(await page.evaluate(()=>s.moments.includes('glen')))
    await page.evaluate(()=>{scene('glen');discover('deer')})
    const take=page.getByRole('button',{name:/Geweihspitze.*In den Rucksack legen/i})
    await take.waitFor()
@@ -92,6 +107,23 @@ async function run(){
    await page.evaluate(()=>{menu();command('replay')})
    await page.keyboard.press('Escape')
    assert(await page.locator('#opening').isHidden())
+   if(width===1366||width===360){
+    assert(await page.evaluate(()=>{
+     if(!nature?.local.panner)return false
+     s.done=['bridge','boat','spiral','door']
+     for(const id of Object.keys(places)){
+      scene(id)
+      valley.front={age:60.96,start:40,end:110,storm:true}
+      for(const minute of [720,1290,15]){
+       s.min=minute;time();advanceValley(.04,false)
+       nature.next=0;mixNature()
+       moment.age=1;air(valley.t)
+      }
+      natureNote('thunder',40,70)
+     }
+     return true
+    }))
+   }
    console.log(width,height,'checked')
    await page.close()
   }

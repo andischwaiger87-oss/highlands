@@ -168,3 +168,23 @@ button.pickup:disabled{opacity:1;cursor:default}
 #filmTime{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#f4d28c;transform:scaleX(0);transform-origin:left;z-index:5}
 #land{transition:filter 1.8s linear}
 @media(prefers-reduced-motion:reduce){#land{transition:none}}
+
+#sighting{
+ position:absolute;z-index:4;left:50%;transform:translateX(-50%);
+ top:calc(var(--pad) + 70px);display:flex;align-items:center;gap:8px;
+ min-height:44px;padding:8px 17px;border-radius:28px;border:1px solid #ffdf97bd;
+ color:#fff1cd;background:linear-gradient(112deg,#183132ee,#102123ea);
+ box-shadow:0 2px 18px #13191355,0 0 17px #eec37244;
+ font:17px Georgia,serif;letter-spacing:.02em
+}
+#sighting svg{width:21px;color:#ffe1a2}
+#sighting:hover{border-color:#ffdc91;color:white}
+.edit #sighting{display:none}
+@media(max-width:680px){#sighting{top:calc(128px + env(safe-area-inset-top))}}
+@media(max-height:520px){#sighting{top:calc(var(--pad) + 49px);min-height:40px;font-size:15px}}
+@media(prefers-reduced-motion:no-preference){
+ #sighting{animation:appear 1.4s ease both}
+ #sighting svg{animation:momentGlint 3s ease-in-out infinite alternate}
+ #figure,#people{transition:filter 1.8s linear}
+}
+@keyframes momentGlint{from{opacity:.6}to{filter:drop-shadow(0 0 4px #ffcd7d);scale:1.13}}
