@@ -13,11 +13,13 @@ const cap=12000
 const model='eleven_multilingual_v2'
 const voice_settings={stability:0.54,similarity_boost:0.78,style:0.12,use_speaker_boost:true,speed:0.96}
 export async function makeVoice({mode,voice,key,dir=resolve(root,'voice'),send=fetch}){
- if(!['plan','sample','story','interactions'].includes(mode))throw Error('Modus plan, sample, story oder interactions wählen.')
+ if(!['plan','audition','sample','story','interactions'].includes(mode))throw Error('Modus plan, audition, sample, story oder interactions wählen.')
  if(mode!=='plan'&&!/^[a-zA-Z0-9]{12,40}$/.test(voice||''))throw Error('Bitte die Voice-ID prüfen.')
- const selected={plan:{...story,...interactions},story,interactions,sample:{cup:story.cup}}[mode]
+ // Standalone audition. Keep the spoken words identical to the existing cup recording.
+ const audition={audition:'[softly, with a smile] '+story.cup.replace('Aber ich','[puzzled] Aber ich').replace('Und die','[quietly, in wonder] Und die')}
+ const selected={audition,plan:{...story,...interactions},story,interactions,sample:{cup:story.cup}}[mode]
  const requests=Object.entries(selected).map(([id,text])=>{
-  const body=JSON.stringify({text,model_id:model,voice_settings})
+  const body=JSON.stringify(mode==='audition'?{text,model_id:'eleven_v4',language_code:'de'}:{text,model_id:model,voice_settings})
   return {id,text,body,file:id+'-'+hash(voice+'|'+body)+'.mp3'}
  })
  const present=file=>existsSync(resolve(dir,file))&&statSync(resolve(dir,file)).size>1500
@@ -47,6 +49,7 @@ export async function makeVoice({mode,voice,key,dir=resolve(root,'voice'),send=f
    writeFileSync(resolve(dir,file+'.part'),data)
    renameSync(resolve(dir,file+'.part'),resolve(dir,file))
   }
+  if(mode==='audition'){console.log('Hörprobe',file);return}
   bank[id]=file
  }
  writeFileSync(bankFile,'const voiceBank = '+JSON.stringify(bank,null,1)+'\n')

@@ -36,3 +36,24 @@ test('sample, interrupted recording, reuse and input checks',async t=>{
  assert.ok(bank().locked_boat&&bank().task_dawn&&bank().hint_frame&&bank().extra_heart&&bank().deer)
  await makeVoice({...options,send:()=>assert.fail('cache')})
 })
+
+test('standalone German audition keeps active game recordings intact',async t=>{
+ const dir=mkdtempSync(join(process.cwd(),'audition-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const opts={voice:'testvoice1234567890',key:'test',dir}
+ let original
+ await makeVoice({...opts,mode:'sample',send:async(url,{body})=>{
+  original=JSON.parse(body).text
+  return new Response('ID3'+'a'.repeat(1600))
+ }})
+ const bank=()=>readFileSync(join(dir,'bank.js'),'utf8')
+ const before=bank()
+ await makeVoice({...opts,mode:'audition',send:async(url,{body})=>{
+  const data=JSON.parse(body)
+  assert.equal(data.language_code,'de')
+  assert.equal(data.text.replace(/\[.*?\] /g,''),original)
+  return new Response('ID3'+'b'.repeat(1600))
+ }})
+ assert.equal(bank(),before)
+ await makeVoice({...opts,mode:'audition',send:()=>assert.fail('duplicate')})
+})
