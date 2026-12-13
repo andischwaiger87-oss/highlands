@@ -24,16 +24,18 @@ function canReadLeaf(){
 }
 function leaflet(){
  if(!canReadLeaf())return
- if(!seen('leaflet')){
+ const first=!seen('leaflet')
+ if(first){
   s.seen.push('leaflet');s.log.push('leaflet');tick(2);markers();hud();duet()
  }
- const left=tag('Traumheft · 17. Oktober')+'<h1>Fünf vor vier</h1>'+paragraph(notes.leaflet[1])+'<p class="signature">M.</p>'
+ const left=tag('Traumheft · 17. Oktober')+'<h1>Fünf vor vier</h1>'+paragraph(notes.leaflet[1])+voiceButton('leaflet')+'<p class="signature">M.</p>'
  const right=tag('Heute · Tag '+s.day)+'<h2>Die grüne Scheibe</h2>'+
   paragraph('Ich habe die Seite zweimal gelesen. Im Traum verrutscht beim zweiten Lesen meist ein Wort. Diesmal bleibt alles stehen.')+
   paragraph('Das Datum liegt einen ganzen Winter vor meinem ersten Besuch am Loch Aster. Damals hatte ich dieses Haus noch nie gesehen. Und hier, über dem Schreibtisch, fehlt bis heute ein Stück grünes Glas.')+
   paragraph('Unten links ist eine Ecke abgerissen. Auf der Kante klebt ein Hauch von Blattgold.')+
   buttons(act('read-3','Zurück zum Buch'),primary('close','Blatt ins Tagebuch legen'))
  panel('leaflet','','','<section>'+left+'</section><section>'+right+'</section>','folio oldleaf')
+ if(first)speak('leaflet')
 }
 function lostPage(){
  const goal=objective()
@@ -60,21 +62,33 @@ const endings={
 function vista(name,alt){
  return '<div class="vista '+name+'"><img alt="'+alt+'" src="img/'+name+'.webp"><i></i></div>'
 }
+function lookHome(){
+ if(opened!=='gate'||s.ending||!done('heart')||s.place!=='summit')return
+ const room='<div class="memory" role="img" aria-label="Mein eingerichtetes Cottage am Loch Aster">'+roomContents()+'</div>'
+ const mark=study.marks.at(-1)
+ const id=seen('reunion')?'tea':s.visible[9]?'chair':s.cupDay?'blue':mark!==undefined?'book':s.visible[3]?'lamp':'ordinary'
+ const title=id==='book'?'Lesezeichen · '+titleOf(mark)[0]:'Loch Aster · Tag '+s.day
+ panel('homeward','','',room+'<section>'+tag(title)+'<h1>Morgen früh</h1>'+paragraph(homeThoughts[id])+
+  buttons(act('gate','Zurück zum Sternentor'),voiceButton('home_'+id),act('travel-house','Das Cottage besuchen'))+'</section>','threshold')
+ speak('home_'+id)
+}
 function gate(branch){
  if(!done('heart')||s.place!=='summit')return
  if(s.ending)return epilogue()
  if(!seen('leaflet'))return lostPage()
- const choice=endings[branch]
+ const choice=endings[branch],line=choice?'consider_'+branch:'gate'
  if(choice)new Image().src='img/'+branch+'.webp'
  const art=vista('gate','Ein Sternentor zwischen dem Cottage und einem See unter zwei Monden')
  const options=Object.entries(endings).map(([v,e])=>act('consider-'+v,icon(v==='stay'?'house':'star')+e.label)).join('')
  const body=choice?
   paragraph(choice.resolve)+'<p class="fine">Diese Entscheidung bleibt in deinem Spielstand. Danach kannst du das Tal weiter erkunden.</p>'+
   buttons(act('gate','Zurück zur Wahl'),primary('choose-'+branch,branch==='stay'?'Ich bleibe':'Ich gehe hindurch')):
-  paragraph('In der Scheibe spiegelt sich ein Zifferblatt. Fünf vor vier. Hier bin ich sonst immer aufgewacht. Als ich das Blatt aus der Tasche ziehe, fällt ein Tropfen auf die letzte Zeile.')+
+  paragraph(gateThought)+
   '<details class="reread"><summary>Den letzten Satz noch einmal lesen</summary><p>„Ich wache auf, bevor ich die Klinke berühre.“</p><p>Die Tinte verläuft. Darunter liegt meine Hand schon auf der Klinke.</p></details>'+
+  act('homeward',icon('house')+'Ein Blick nach Hause','btn homeward')+
   '<div class="row alternatives">'+options+'</div>'+act('close','Später entscheiden','later')
- panel(choice?'consider-'+branch:'gate','','',art+'<section>'+tag('Sternengrat · Die Schwelle')+'<h1>'+(choice?choice.label:'Das Sternentor')+'</h1>'+body+'</section>','threshold')
+ panel(choice?'consider-'+branch:'gate','','',art+'<section>'+tag('Sternengrat · Die Schwelle')+'<h1>'+(choice?choice.label:'Das Sternentor')+'</h1>'+body+voiceButton(line)+'</section>','threshold')
+ speak(line)
 }
 function decide(branch){
  if(s.ending||!done('heart')||!seen('leaflet')||s.place!=='summit'||!endings[branch]||opened!=='consider-'+branch)return
@@ -88,12 +102,9 @@ function epilogue(last=false){
  if(!e)return
  const away=s.ending==='beyond'
  const art=vista(s.ending,away?'Eine Küste aus Muschelkalk mit leuchtenden Spuren':'Maeves Schreibbuch am Fenster im Morgenlicht')
- let text=e.words
- if(away)text+=s.knewPip?'Ich höre wieder Pips Stimme. „Daheim.“':'Von der Kuppel weht eine Stimme übers Wasser. „Daheim.“'
- if(last){
-  text=e.last
-  if(s.sharedTea)text+=away?'\n\nGenau hier hatte ich die Kreide angesetzt. Auf der Karte aus Schiefer.':'\n\nDraußen auf der Mauer steht die kleine Tasse. Sie ist noch warm.'
- }
+ const text=endingText(s.ending,last,s.knewPip,s.sharedTea)
+ const line=last?'last_'+s.ending+(s.sharedTea?'_tea':''):'ending_'+s.ending+(away&&s.knewPip?'_pip':'')
  const next=last?buttons(act('ending','Noch einmal lesen'),primary('close','Freie Erkundung')):buttons(primary('lastline',e.inspect))
- panel(last?'lastline':'ending','','',art+'<section>'+tag((last?'Epilog · ':'')+e.scene)+'<h1>'+e.title+'</h1>'+paragraph(text)+next+'</section>','threshold')
+ panel(last?'lastline':'ending','','',art+'<section>'+tag((last?'Epilog · ':'')+e.scene)+'<h1>'+e.title+'</h1>'+paragraph(text)+next+voiceButton(line)+'</section>','threshold')
+ speak(line)
 }

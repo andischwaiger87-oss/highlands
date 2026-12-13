@@ -310,9 +310,9 @@ button.pocket:hover,button.pocket:focus-visible{outline-color:var(--gold);backgr
 
 /* Room editor. Objects are ordered by the position of their feet. */
 #decor{isolation:auto}
-#decor .rug{z-index:0;transform:translate(-50%,-50%) scale(var(--size))}
-#decor .furn{transform:translate(-50%,-100%) scale(var(--size))}
-#decor .furn>*{transform:scaleX(var(--flip))}
+:is(#decor,.memory) .rug{z-index:0;transform:translate(-50%,-50%) scale(var(--size))}
+:is(#decor,.memory) .furn{transform:translate(-50%,-100%) scale(var(--size))}
+:is(#decor,.memory) .furn>*{transform:scaleX(var(--flip))}
 #spots .marker{z-index:1200}
 .cutout{display:block;height:100%;aspect-ratio:1;background:url(img/furniture.webp) no-repeat;background-size:300% 300%;clip-path:inset(1.2%);pointer-events:none}
 .furn .cutout{filter:brightness(.91) sepia(.09)}
@@ -415,3 +415,15 @@ dialog #receipt,.edit #receipt{top:auto;bottom:calc(10px + env(safe-area-inset-b
 .reread p{margin:7px auto;font-style:italic}
 .reread[open] p:first-of-type{animation:ink 3s both}
 @keyframes ink{0%,55%{opacity:1}100%{opacity:.42;filter:blur(.6px)}}
+
+/* Maeves Stimme */
+.vsetting{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}
+.vsetting input{accent-color:#c49b58;max-width:100%}
+.btn.listen{font:15px Georgia;padding:7px 12px;color:var(--gold);border-color:var(--line)}
+.btn.listen[aria-pressed=true]{background:#e2c283;color:#242017}
+.btn.listen[aria-pressed=true] svg{display:none}
+.btn.listen[aria-pressed=true]::before{content:"";width:10px;height:10px;background:currentColor}
+.memory{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;align-self:center;overflow:hidden;background:url(img/house.webp) center/100% 100%;pointer-events:none;margin-bottom:16px}
+.memory:after{content:"";position:absolute;inset:0;z-index:1200;box-shadow:inset 0 0 48px #151717a6}
+.threshold .homeward{margin-top:12px;border-color:#cab88966;color:#ecd5a2}
+@media(prefers-reduced-motion:no-preference){.memory{animation:remember 1.4s ease-out}@keyframes remember{from{filter:brightness(.38)}to{filter:brightness(1)}}}

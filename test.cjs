@@ -1,10 +1,10 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
 const nodes={},events={}
 const node=()=>({style:{},dataset:{},focus(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(kind,fn){events[kind]=fn}})
-let data
+let data,previousSave
 function loadGame(){
-const context=vm.createContext({events,console,assert,performance:{},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
-for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','lines','voice/bank','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+const context=vm.createContext({events,console,assert,performance:{now:()=>1},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data;if(k==='highlands.aster.1.previous')return previousSave},setItem(k,v){if(k==='highlands.aster.1')data=v;if(k==='highlands.aster.1.previous')previousSave=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
+for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','lines','voice/bank','voice','saves','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 return context
 }
 const context=loadGame()
@@ -262,3 +262,63 @@ command('choose-beyond');assert.equal(s.ending,'stay')
 command('restart');assert(!frameReady()&&!s.ending&&!seen('portrait'))
 `,loadGame())
 console.log('Save migration, confirmed endings, input recovery and indoor routes OK')
+vm.runInContext(`
+const clips=[]
+globalThis.Audio=class{
+ play(){clips.push(this);return Promise.resolve()}
+ pause(){this.paused=true}
+ removeAttribute(){this.src=''}
+ load(){}
+}
+command('voices')
+assert.equal(clips.length,0)
+assert(!voiceButton('cup'))
+for(const id in voiceLines())voiceBank[id]=id+'.mp3'
+command('menu');assert($('#content').innerHTML.includes('Maeves Stimme'))
+scene('house');s.day=2;hearth()
+assert.equal(currentVoice.id,'cup')
+assert($('#content').innerHTML.includes(blueCup))
+const old=clips[0].onended
+journal();assert(clips[0].paused)
+command('say-intro');old();assert.equal(currentVoice.id,'intro')
+sourceTrack='custom';$('#music').volume=0
+for(let i=0;i<100;i++)musicMix(.05)
+assert(Math.abs($('#music').volume-.095*.43*.3)<.001)
+command('say-intro');assert(!currentVoice)
+discover('deer');assert.equal(currentVoice.id,'deer')
+clips.at(-1).onended();assert(!currentVoice)
+discover('deer');assert(!currentVoice)
+voiceMenu();$('#automatic').checked=false;$('#automatic').onchange()
+discover('fox');assert(!currentVoice)
+command('say-fox');assert(currentVoice)
+document.hidden=true;events.visibilitychange();assert(!currentVoice);document.hidden=false
+s.sound=false;command('say-fox');assert(!currentVoice)
+s.sound=true;study.autoVoice=true;sourceTrack=null
+win('dawn');assert.equal(currentVoice.id,'dawn')
+s.done.push('door','heart');s.seen.push('alien','reunion','leaflet')
+scene('summit');gate();assert.equal(currentVoice.id,'gate')
+command('homeward');assert.equal(currentVoice.id,'home_tea')
+assert(!s.ending);assert($('#content').innerHTML.includes('data-item="0"'))
+command('gate');command('consider-beyond');assert.equal(currentVoice.id,'consider_beyond')
+command('choose-beyond');assert.equal(currentVoice.id,'ending_beyond_pip')
+command('lastline');assert.equal(currentVoice.id,'last_beyond_tea')
+clips.at(-1).onerror();assert(!currentVoice)
+`,loadGame())
+console.log('Maeve playback, interruption, silence, mixing and epilogue variants OK')
+previousSave=JSON.stringify(saved)
+data='{"place":"library","seen":'
+vm.runInContext(`
+assert(loadNotice);assert.equal(s.done.length,16)
+assert.equal(s.sizes[5],90);assert.equal(s.ending,'beyond')
+assert(!readProgress('{"place":"broken"}'))
+assert(!readProgress(JSON.stringify({...s,done:['<img>']})))
+const part={...fresh(),boards:{dawn:['sun','leaf'],desk:[2,4,0]},log:[]}
+const snapshot=readProgress(JSON.stringify(part))
+assert.equal(snapshot.boards.dawn.join(), 'sun,leaf')
+assert.equal(snapshot.boards.desk.join(), '2,4,0')
+assert(!readProgress(JSON.stringify({...part,place:'summit'})))
+pendingProgress=snapshot;opened='menu';command('restore');assert(s.ending)
+opened='confirmLoad';command('restore');assert(!s.ending);assert.equal(s.place,'glen')
+assert.equal(s.boards.desk[1],4)
+`,loadGame())
+console.log('Previous save recovery, validation and confirmed restore OK')

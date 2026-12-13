@@ -23,8 +23,11 @@ function furnitureArt(i){
 }
 function furnish(){
  if(s.place!=='house'){$('#decor').innerHTML='';return}
+ $('#decor').innerHTML=roomContents()
+}
+function roomContents(){
  extendRoom()
- $('#decor').innerHTML=s.objects.map(([a,b],i)=>{
+ return s.objects.map(([a,b],i)=>{
   if(!s.visible[i])return ''
   const focus=building&&selectedPiece===i?' selected':''
   const style='left:'+pct(a)+';top:'+pct(b)+';--size:'+s.sizes[i]/100
@@ -47,7 +50,7 @@ function edit(enabled){
   roomBefore=JSON.stringify({objects:s.objects,visible:s.visible,sizes:s.sizes,mirrored:s.mirrored,chair:s.chair,rug:s.rug})
   selectedPiece=0
  }
- building=enabled;held={};target=null;stopMotion();$('#game').classList.toggle('edit',building)
+ checkNearby=true;building=enabled;held={};target=null;stopMotion();$('#game').classList.toggle('edit',building)
  $('#build').hidden=!enabled
  if(enabled){
   $('#build').innerHTML='<div class="toolbar"><strong>Mein Cottage</strong><span>Zum Platzieren auswählen und im Zimmer ziehen</span>'+act('undoRoom','Verwerfen','chip')+primary('finish','Fertig')+'</div>'+

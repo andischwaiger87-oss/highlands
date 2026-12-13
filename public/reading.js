@@ -12,7 +12,7 @@ const titleOf=id=>volumes[Math.floor(id/6)][id%6]
 function saveStudy(){
  let ok=true
  try{localStorage.setItem(studyKey,JSON.stringify(study))}catch{ok=false}
- saved('Bibliothek',ok,opened==='draft'||opened==='music'?false:'later')
+ saved('Bibliothek',ok,['draft','music','voices'].includes(opened)?false:'later')
  return ok
 }
 function cover(id){
@@ -105,7 +105,7 @@ function beginScore(){
 }
 function musicMix(dt){
  const el=$('#music'),quiet=opened==='pool'
- const level=quiet||document.hidden||!s.sound?0:(study.volume??.25)*.38*(modal.open&&opened!=='music'?.43:1)
+ const level=quiet||document.hidden||!s.sound?0:(study.volume??.25)*.38*(modal.open&&!['music','voices'].includes(opened)?.43:1)*(currentVoice ? .30 : 1)
  if(scoreBus&&scoreBus.level!==(sourceTrack?0:level)){
   scoreBus.level=sourceTrack?0:level;scoreBus.gain.setTargetAtTime(scoreBus.level,audio.currentTime,.25)
  }

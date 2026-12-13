@@ -4,6 +4,14 @@ const blueCup='Heute Morgen habe ich beim Teekochen zwei Tassen aus dem Schrank 
 const fireThought='Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer.'
 const frameThought='Das Bild über dem Kamin hängt wieder schief. Ich lasse es so.'
 const gateThought='In der Scheibe spiegelt sich ein Zifferblatt. Fünf vor vier. Hier bin ich sonst immer aufgewacht. Als ich das Blatt aus der Tasche ziehe, fällt ein Tropfen auf die letzte Zeile.'
+const homeThoughts={
+ blue:'Ich weiß auf einmal ganz genau, was morgen früh passiert. Ich werde im Halbschlaf nach der blauen Tasse greifen. Ich weiß sogar schon, wo sie steht. Ganz hinten, hinter dem Zucker.',
+ tea:'In der Küche steht noch die Kanne von neulich. Den Kreidestaub bekomme ich nie ganz vom Henkel. Beim Einschenken bleibt mir jedes Mal ein kleines Stück von diesem Hafen am Daumen.',
+ chair:'Der Schaukelstuhl knarrt genau einmal, kurz bevor er zur Ruhe kommt. In den ersten Nächten bin ich davon aufgewacht. Gestern habe ich im Dunkeln auf das Knarren gewartet.',
+ book:'Wenn ich das Buch morgen aufschlage, wird mir wieder die gepresste Heide in den Schoß fallen. Ich nehme mir jedes Mal vor, sie einzukleben.',
+ lamp:'Die Lampe lasse ich abends an, bis ich vom See zurück bin. Einmal bin ich den ganzen Weg rückwärts gegangen, um herauszufinden, ab welcher Biegung man sie sieht.',
+ ordinary:'Morgen früh um acht fällt ein Streifen Sonne quer über den Küchenboden. Genau so breit wie meine beiden Füße. Im Winter muss ich mich dafür auf die Zehenspitzen stellen.'
+}
 function endingText(branch,last,knewPip,sharedTea){
  const e=endings[branch],away=branch==='beyond'
  if(!last)return e.words+(away?(knewPip?'Ich höre wieder Pips Stimme. „Daheim.“':'Von der Kuppel weht eine Stimme übers Wasser. „Daheim.“'):'')
@@ -11,6 +19,7 @@ function endingText(branch,last,knewPip,sharedTea){
 }
 function voiceLines(){
  const script={cup:blueCup,fire:fireThought,frameThought,intro,gate:gateThought}
+ for(const [id,line] of Object.entries(homeThoughts))script['home_'+id]=line
  for(const [id,note] of Object.entries(notes))script[id]=note[1]
  for(const [id,puzzle] of Object.entries(puzzles))script[id]=puzzle[6]
  for(const [branch,e] of Object.entries(endings)){

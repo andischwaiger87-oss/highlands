@@ -39,8 +39,8 @@ function fresh(){
  return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],visited:['glen'],boards:{},chair:0,rug:0,
  objects:[[33,83],[46,86],[78,80],[62,76],[40,85]],visible:[1,1,1,1,1]}
 }
-let s=fresh(),persistent=true
-try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{persistent=false}
+let persistent=true,loadNotice=''
+let s=loadProgress()
 const modal=$('#modal'),world=$('#world'),hero=$('#hero'),figure=$('#figure'),land=$('#land')
 let x=49,y=108,w,h,pan=0,panY=0,target=null,near,building=false,opened='',toastID,drag,held={},sequence=0
 let savedAt,noticeTimer,quietTimer,savingProblem='',walkingLast=false
@@ -78,7 +78,7 @@ function saved(kind,ok,announce){
 function save(announce='later'){
  const now=Date.now()
  try{
-  localStorage.setItem(key,JSON.stringify({...s,savedAt:now,position:[x,y]}))
+  storeProgress(JSON.stringify({...s,savedAt:now,position:[x,y]}))
   savedAt=now;persistent=true
  }catch{persistent=false}
  saved('Spielstand',persistent,announce)
@@ -128,7 +128,7 @@ function duet(){
  tone(784,1.1,.047,1.48);tone(987.76,1.3,.037,1.91)
 }
 const chime=()=>[392,493.88,587.33,783.99].forEach((f,i)=>tone(f,1.4,.15,i*.135))
-document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;musicMix(0);releaseInput();previous=performance.now();if(target&&!document.hidden)ensureWalking(target)})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice();if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;musicMix(0);releaseInput();previous=performance.now();if(target&&!document.hidden)ensureWalking(target)})
 window.addEventListener('pointerdown',startSound)
 function time(){
  let m=Math.floor(s.min)%1440
@@ -176,8 +176,9 @@ function available(sp){
 function friendsAtHome(){
  return '<img src="img/unicorn.webp" alt="Fionn" style="height:25%;left:33%;top:71%"><img src="img/alien.webp" alt="Pip" style="height:13%;left:39%;top:71%">'
 }
+let checkNearby=true
 function markers(){
- near=null;$('#action').innerHTML='';$('#keys').hidden=false
+ checkNearby=true;near=null;$('#action').innerHTML='';$('#keys').hidden=false
  $('#spots').innerHTML=spots[s.place].map(([a,b,img,title,id,secret],i)=>{
   const threshold=id==='heart'&&done(id)
   if(threshold){title=s.ending?'Epilog':'Sternentor';img='star'}
@@ -212,6 +213,7 @@ function scene(id,initial=false){
  glimpse=false;hud();markers();scheduleTrace();furnish();resize();save(true)
 }
 function resize(){
+ checkNearby=true
  let ratio=innerWidth/innerHeight
  h=innerHeight;w=Math.max(innerWidth,h*Math.min(1.58,Math.max(1.23,ratio)))
  if(ratio>1.91)h=Math.min(innerHeight*1.14,w/1.91)
@@ -342,21 +344,26 @@ function update(ms){
   slowFrames=elapsed>.068?slowFrames+1:Math.max(0,slowFrames-1)
   if(slowFrames>6){lowEffects=true;resizeAir()}
  }
- const walking=advance(dt)
+ // Idle scenes still animate, but don't project every piece of furniture
+ // and repaint Maeve when neither the ground nor her position has changed.
+ const moving=target||gait.vx||gait.vy||Math.abs(sin(gait.goal-gait.angle))>.00001||Object.keys(held).length
+ const walking=moving?advance(dt):false
  if(walkingLast&&!walking&&!building)save(false)
  walkingLast=walking
  if(!building&&!drag&&walking){
   let dest=clamp(x*w/100-innerWidth*.5,0,w-innerWidth)
   pan+=(dest-pan)*Math.min(1,dt*6)
  }
- position();proximity()
+ if(moving||drag||building||checkNearby){
+  position();proximity();checkNearby=false
+ }
  if(ms-lastAir>(lowEffects?55:33)){air(ms/1000);lastAir=ms}
 }
 
 // Menus, narrative and room editor
-function closePanel(){sequence++;opened='';modal.close();attachReceipt()}
+function closePanel(){leaveVoice();sequence++;opened='';modal.close();attachReceipt()}
 function panel(id,sub,title,body,cls=''){
- sequence++;opened=id;releaseInput();target=null;stopMotion()
+ leaveVoice();sequence++;opened=id;releaseInput();target=null;stopMotion()
  modal.className=cls
  $('#content').innerHTML='<button data-do="close" class="close" aria-label="Schließen">'+icon('close')+'</button>'+(title?tag(sub)+'<h1>'+title+'</h1>':'')+body
  if(!modal.open)modal.showModal()
@@ -376,16 +383,18 @@ function keepsake(id){
  return '<span class="relic '+id+'" style="background-position:'+i%4*100/3+'% '+Math.floor(i/4)*100/3+'%"></span>'
 }
 // Older saves stored discoveries and solved puzzles separately.
-s.log??=[...s.done,...s.seen]
-// Older players already opened the compartment before it had a lock.
-if(seen('portrait')&&!done('frame')){s.done.push('frame');s.log.push('frame')}
+function migrateProgress(){
+ s.log??=[...s.done,...s.seen]
+ if(seen('portrait')&&!done('frame')){s.done.push('frame');s.log.push('frame')}
+}
+migrateProgress()
 function journal(page=0){
  const o=objective(),log=s.log.slice().reverse(),total=Math.max(1,Math.ceil(log.length/2))
  const entries=log.slice(page*2,page*2+2).map(id=>{
   const [name,story,item]=notes[id]||[puzzles[id][1],puzzles[id][6],puzzles[id][7]]
-  return '<div class="record">'+(item?keepsake(id):'')+'<h2>'+name+'</h2>'+paragraph(story)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
+  return '<div class="record">'+(item?keepsake(id):'')+'<h2>'+name+'</h2>'+paragraph(story)+voiceButton(id)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
  }).join('')
- const lead=tag('Maeves Tagebuch · Tag '+s.day)+'<h1>Das Schweigen des Sees</h1>'+paragraph(intro)+
+ const lead=tag('Maeves Tagebuch · Tag '+s.day)+'<h1>Das Schweigen des Sees</h1>'+paragraph(intro)+voiceButton('intro')+
   '<div class="seals">'+s.done.length+' / '+Object.keys(puzzles).length+' Rätsel &ensp;·&ensp; '+s.visited.length+' / '+Object.keys(places).length+' Orte &ensp;·&ensp; '+s.seen.length+' / '+Object.keys(notes).length+' Funde</div>'+
   buttons(act('map',icon('map')+'Karte'),act('write',icon('pen')+'Schreibbuch'),
    seen('leaflet')?act('leaflet','Traumblatt'):'',s.ending?act('ending','Epilog lesen'):'')
@@ -409,7 +418,7 @@ function examine(id){
 function menu(){
  panel('menu','Highlands','Das Schweigen des Sees',paragraph(saveSummary())+
  buttons(primary('close','Weiterspielen'),act('help','Steuerung'),act('journal','Tagebuch'))+
- buttons(act('sound',icon(s.sound?'sound':'mute')+(s.sound?'Ton aus':'Ton ein')),act('music','Eigene Musik'),act('travel-house','Zum Cottage'))+buttons(act('travel-library','Bibliothek'),act('write','Schreibbuch'),act('reset','Neues Spiel')))
+ buttons(act('sound',icon(s.sound?'sound':'mute')+(s.sound?'Ton aus':'Ton ein')),act('music','Eigene Musik'),act('voices','Maeves Stimme'),act('travel-house','Zum Cottage'))+buttons(act('travel-library','Bibliothek'),act('write','Schreibbuch'),act('snapshots','Spielstand sichern'),act('reset','Neues Spiel')))
 }
 function help(){
  panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
@@ -434,12 +443,14 @@ function discover(id){
  if(id==='portrait'&&!done('frame')&&!seen(id))return
  if(id==='leaflet')return leaflet()
  if((id==='unicorn'&&!seen(id)&&!done('circle'))||(id==='alien'&&!seen(id)&&!done('tower')))return
+ const first=!seen(id)
  let [title,story,item]=notes[id]
  if(!seen(id)){s.seen.push(id);s.log.push(id);if(['alien','unicorn','portrait','reunion'].includes(id))duet();else chime();tick(2);markers();hud()}
  if(['alien','unicorn'].includes(id)&&frameReady()&&!seen('portrait'))story+=' Ich denke wieder an die vier Zeichen aus meinem Traum.'
  if(id==='portrait'&&meetingReady()&&!seen('reunion'))story+=' Vor dem Gartentor klirrt Porzellan.'
  let pic=id==='portrait'?'<img class="portrait" src="img/portrait.webp" alt="Pip umarmt Fionn am See">':['alien','unicorn'].includes(id)?'<img class="friend" src="img/'+id+'.webp" alt="">':''
- panel(id,'Entdeckung · '+places[s.place][0],title,(pic||detail(id==='reunion'?'rest':id))+paragraph(story)+(item?'<b>Im Rucksack · '+item+'</b>':'')+buttons(primary('close','Weiter'),act('journal','Tagebuch')))
+ panel(id,'Entdeckung · '+places[s.place][0],title,(pic||detail(id==='reunion'?'rest':id))+paragraph(story)+(item?'<b>Im Rucksack · '+item+'</b>':'')+buttons(primary('close','Weiter'),voiceButton(id),act('journal','Tagebuch')))
+ if(first)speak(id)
  if(id==='scope')$('#aim').oninput=e=>$('.scope').style.setProperty('--shift',(-2-.75*e.target.value)+'%')
 }
 const requirements={bridge:['dawn'],boat:['circle'],falls:['spiral'],dial:['tower'],arch:['dial'],door:['arch','pool'],heart:['sky']}
@@ -447,8 +458,11 @@ const portals={bridge:'wood',falls:'cave',door:'summit',boat:'isle'}
 function hearth(){
  const sparks=Array.from({length:9},(_,i)=>'<i style="left:'+(42+i*2)+'%;animation-delay:-'+i*.39+'s"></i>').join('')
  const fire='<div class="hearth">'+detail('rest')+sparks+'</div>'
- const words=seen('portrait')?'Das Bild über dem Kamin hängt wieder schief. Ich lasse es so.':'Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer.'
- panel('rest','Mein Cottage','Am Kamin',fire+paragraph(words)+buttons(primary('rest','Bis morgen ruhen'),act('close','Aufstehen')))
+ const line=s.day>=2&&(!s.cupDay||s.day===s.cupDay)?'cup':seen('portrait')?'frameThought':'fire'
+ const words={cup:blueCup,frameThought,fire:fireThought}[line]
+ panel('rest','Mein Cottage','Am Kamin',fire+paragraph(words)+buttons(primary('rest','Bis morgen ruhen'),voiceButton(line),act('close','Aufstehen')))
+ if(line==='cup')s.cupDay=s.day
+ if(s.lastFire!==line){s.lastFire=line;save(false);speak(line)}
 }
 function sleepUntilMorning(){
  if(opened!=='rest')return
@@ -504,15 +518,16 @@ function result(id){
   if(s.ending)return epilogue()
   if(!seen('leaflet'))return lostPage()
   return panel('result','Sternengrat · Das Herz des Sees',puzzles.heart[1],detail(id)+paragraph(puzzles.heart[6])+
-   buttons(primary('gate','Zum Sternentor'),act('close','Später zurückkehren')))
+   buttons(primary('gate','Zum Sternentor'),voiceButton(id),act('close','Später zurückkehren')))
  }
  const p=puzzles[id],next=portals[id],goal=objective()
  panel('result','Rätsel gelöst',p[1],detail(id)+paragraph(p[6])+(p[7]?'<b>Im Rucksack · '+p[7]+'</b>':'')+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
- buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):primary('close','Weiter erkunden'),next?act('close','Hier bleiben'):act('map','Karte')))
+ buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):primary('close','Weiter erkunden'),voiceButton(id),next?act('close','Hier bleiben'):act('map','Karte')))
 }
 function win(id){
  if(!done(id)){s.done.push(id);s.log.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
  result(id)
+ if(opened==='result')speak(id)
 }
 function command(cmd){
  const [key,val]=cmd.split('-')
@@ -522,7 +537,13 @@ function command(cmd){
   if(!accessible(val)){$('#travel').textContent=places[val][4];return}
   return scene(val)
  }
+ if(key==='snapshots')return snapshots()
+ if(key==='download')return downloadProgress()
+ if(key==='restore')return restoreProgress()
+ if(key==='say')return speak(val,true)
+ if(key==='voices')return voiceMenu()
  if(key==='leaflet')return leaflet()
+ if(key==='homeward')return lookHome()
  if(key==='gate')return gate()
  if(key==='consider')return gate(val)
  if(key==='choose')return decide(val)
@@ -531,7 +552,7 @@ function command(cmd){
  if(key==='item')return examine(val)
  if(key==='page')return journal(+val)
  if(key==='sound'){
-  s.sound=!s.sound;$('#music').muted=!s.sound;startSound();if(master)master.gain.value=s.sound?.45:0
+  stopVoice();s.sound=!s.sound;$('#music').muted=!s.sound;startSound();if(master)master.gain.value=s.sound?.45:0
   save();hud();if(opened==='menu')menu();return
  }
  if(key==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Vollbild ist hier nicht verfügbar.'));return}
@@ -726,7 +747,7 @@ world.addEventListener('pointerdown',e=>{
   $$('#decor [data-item]').forEach(el=>el.classList.toggle('selected',el===item))
   showTools()
  }
- if(world.setPointerCapture)world.setPointerCapture(e.pointerId)
+ try{world.setPointerCapture?.(e.pointerId)}catch{ /* A cancelled pointer can expire before capture. */ }
 })
 world.addEventListener('pointermove',e=>{
  if(!drag||drag.pointer!==e.pointerId)return
@@ -741,7 +762,7 @@ world.addEventListener('pointermove',e=>{
 world.addEventListener('pointerup',e=>{
  if(!drag||drag.pointer!==e.pointerId)return
  const tap=drag
- drag=null
+ checkNearby=true;drag=null
  if(tap.place!==s.place||modal.open)return
  if(building){save();furnish()}
  else if(tap.marker){
@@ -760,9 +781,9 @@ world.addEventListener('pointerup',e=>{
 function releaseInput(){
  held={}
  const old=drag
- drag=null
+ checkNearby=true;drag=null
  if(old){
-  if(world.hasPointerCapture?.(old.pointer))world.releasePointerCapture(old.pointer)
+  try{if(world.hasPointerCapture?.(old.pointer))world.releasePointerCapture(old.pointer)}catch{}
   if(old.item){save();furnish()}
  }
 }
@@ -787,13 +808,14 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>delete held[e.key.toLowerCase()])
 addEventListener('blur',releaseInput)
-addEventListener('pagehide',()=>{if(walkingLast)save(false)})
+addEventListener('pagehide',()=>{stopVoice();if(walkingLast)save(false)})
 addEventListener('resize',()=>{releaseInput();resize()})
 preloadPoses()
 $('#music').volume=0
 scene(s.place,true)
 requestAnimationFrame(frame)
 for(const name of ['house','shore','map'])new Image().src='img/'+name+'.webp'
-if(innerWidth/innerHeight<1.2)toast('Zum Umsehen seitlich wischen')
+if(loadNotice)toast(loadNotice)
+else if(innerWidth/innerHeight<1.2)toast('Zum Umsehen seitlich wischen')
 setInterval(()=>{if(!modal.open&&!document.hidden)tick(1,false)},30000)
 

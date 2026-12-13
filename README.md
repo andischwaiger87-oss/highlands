@@ -39,3 +39,21 @@ Bereits gefundene Bilder bleiben erhalten. Auch wer den See früher schon wieder
 Über das Bücherregal im Cottage oder das Menü gelangst du in Maeves Bibliothek. Sie enthält 30 kurze Originaltexte in fünf Rubriken. Du kannst Lesezeichen setzen, eigene Antworten und Träume aufschreiben und deine Texte als Textdatei herunterladen. Das Schreibbuch und die Leseliste werden unabhängig vom Spielfortschritt lokal im Browser abgelegt.
 
 Das Menü „Eigene Musik“ spielt lokale Audiodateien in einer Schleife. Unter [Suno-Prompts](SUNO.md) findest du sieben Vorschläge für den Soundtrack.
+
+## Maeves Stimme
+
+Im Menü unter „Maeves Stimme“ lassen sich die Lautstärke und die automatische Wiedergabe regeln. Zum Vergleichen kannst du dort eine lokale Sprechprobe zur Musik abspielen. Beim Schließen wird die Datei wieder freigegeben. Der Hauptschalter für Ton gilt auch für die Stimme. Ohne installierte Aufnahmen funktioniert das Spiel vollständig mit Text.
+
+Die festen Texte stehen in `public/story.js`, `public/threshold.js` und `public/lines.js`. Die Erzeugung liest keine persönlichen Texte aus dem Spiel. Sie läuft einmalig außerhalb des Browsers mit ElevenLabs Multilingual v2. Die Audiodateien werden öffentlich mit dem Spiel ausgeliefert.
+
+1. Hinterlege `ELEVENLABS_API_KEY` als GitHub Actions Secret. Der Schlüssel gehört weder in eine Datei im Repository noch in die Website.
+2. Starte unter Actions den Workflow „Maeve sprechen lassen“ auf main. Wähle mit der Voice-ID zunächst `sample` für die blaue Tasse. Höre sie im Spielmenü an.
+3. Verwende für die gesamte Vertonung `story`. Alternativ löst eine Änderung an `production/request.json` auf main mit dem Inhalt `{"voice":"VOICE_ID","mode":"sample"}` den Lauf aus. Jeder Lauf kann ElevenLabs-Guthaben verbrauchen. Das Limit beträgt 12.000 neue Zeichen pro Lauf. Fertige Dateien mit gleicher Stimme, gleichen Einstellungen und gleichem Text werden wiederverwendet.
+
+Der Workflow speichert MP3s in `public/voice` und aktualisiert nach einem vollständigen Lauf das Verzeichnis `bank.js`. Zum Prüfen ohne Guthabenverbrauch dienen `node production/record.mjs plan` und `node --test production/record.test.mjs`.
+
+## Sicherungen und Erinnerungen
+
+Das Spiel hält auch den vorigen intakten Spielstand im Browser. Bei einem beschädigten Hauptspeicherstand versucht es, diesen Stand zu laden. Über „Spielstand sichern“ im Menü kannst du eine JSON-Datei herunterladen und auf einem anderen Gerät nach Bestätigung laden. Lesezeichen und eigene Texte gehören nicht zu dieser Datei. Im Schreibbuch kannst du alle eigenen Texte als Textdatei herunterladen.
+
+Am Sternentor zeigt „Ein Blick nach Hause“ die eigene Einrichtung. Eine von sechs Erinnerungen richtet sich nach Maeves Erlebnissen, Möbeln und Lesezeichen. Du kannst direkt ins Cottage zurückkehren, ohne eine endgültige Wahl zu treffen.
