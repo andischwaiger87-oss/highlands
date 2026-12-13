@@ -1,8 +1,8 @@
 // Fixed positions on the panoramas. Each small change survives a missed visit.
 const returns={
  glen:[34,72,8,'Zwei Löffel','Im Heidekraut blitzt Silber. Die Löffel sind mit einem roten Faden zusammengebunden. Einer ist an der Spitze ganz flach, als hätte jemand mit ihm gerudert.'],
- house:[42,50.5,6,'Die zweite Tasse','Auf dem Fenstersims steht eine Tasse. Ich hebe sie an. Kein Rand im Staub. Nur ein einzelnes nasses Blatt, sorgfältig zu einem Dreieck gefaltet.'],
- library:[42,53,9,'Die offene Seite','Gestern habe ich das Buch ganz sicher zugeklappt. Eine Feder hält die Seite offen. „Wenn du vor mir da bist, zeichne die Küste. Ich kümmere mich um den Rest.“'],
+ house:[45,50.65,7,'Die zweite Tasse','Auf dem Fenstersims steht eine Tasse. Ich hebe sie an. Kein Rand im Staub. Nur ein einzelnes nasses Blatt, sorgfältig zu einem Dreieck gefaltet.'],
+ library:[43.5,52.95,3.8,'Die offene Seite','Gestern habe ich das Buch ganz sicher zugeklappt. Eine Feder hält die Seite offen. „Wenn du vor mir da bist, zeichne die Küste. Ich kümmere mich um den Rest.“'],
  shore:[39,75,10,'Flaschenpost','Der Korken löst sich mit einem leisen Plopp. Auf dem Papier ist eine Bucht. An einer winzigen Anlegestelle stehen zwei Striche. Einer ist noch feucht.'],
  wood:[70,79,10,'Über Nacht','Ein kleiner Wald aus honiggelben Hüten. Zwischen den Stielen führt ein schmaler Pfad hindurch. An beiden Enden steckt ein winziger Wegweiser.'],
  isle:[50,78,9,'Ein Boot aus Papier','Ich falte die Spitze ein Stück auf. Innen ist der Himmel eingezeichnet, mit zwei Monden. Ich streiche den Knick wieder glatt. Es soll ja noch schwimmen.'],
@@ -11,11 +11,11 @@ const returns={
 }
 const returnPlaces=Object.keys(returns)
 for(const [id,[a,b,,label]] of Object.entries(returns))
- spots[id].push([a,id==='house'?44:b-5,'star',label,'change',1])
+ spots[id].push([a,b-(id==='house'?6.5:5),'star',label,'change',1])
 spots.house.push([49,32,'cup','Zeit für mich','daily'])
 stands.house.daily=[50,91]
-stands.house.change=[43,83]
-stands.library.change=[42,91]
+stands.house.change=[returns.house[0],83]
+stands.library.change=[returns.library[0],91]
 function prop(n){
  return '<span class="stillLife" aria-hidden="true" style="background-position:'+n%3*50+'% '+Math.floor(n/3)*50+'%"></span>'
 }
@@ -24,7 +24,7 @@ function changeArt(){
  if(!s.returned.includes(id))return ''
  const [a,b,size]=returns[id]
  const depth=indoor()?0:Math.round(b*10)
- return '<div class="newObject" style="left:'+a+'%;top:'+b+'%;height:'+size+'%;z-index:'+depth+'">'+prop(returnPlaces.indexOf(id))+'</div>'
+ return '<div class="newObject" data-place="'+id+'" style="left:'+a+'%;top:'+b+'%;height:'+size+'%;z-index:'+depth+'">'+prop(returnPlaces.indexOf(id))+'</div>'
 }
 function readChange(id,here=false){
  if(!s.returned.includes(id)||(!here&&!s.changes.includes(id)))return

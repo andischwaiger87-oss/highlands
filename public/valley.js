@@ -30,6 +30,7 @@ function lightScene(){
  const light=1-shade*(1-day)+(id==='summit'?.14*day:0)
  const filter='brightness('+light+') saturate('+(.75+.25*day)+') hue-rotate('+10*(1-day)+'deg)'
  land.style.filter=filter
+ world.style.setProperty?.('--ambient',filter)
  figure.style.filter='brightness('+(.32+.68*light-.08*valley.cloud)+')'
  $('#people').style.filter=filter
 }

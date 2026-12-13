@@ -201,6 +201,36 @@ async function run(){
    await inspect('journal')
    await action('thoughts')
    await inspect('thoughts')
+   // Compare the visible sprite baselines to the painted surfaces, not
+   // the outer boxes. The backgrounds and sprite sheets scale differently.
+   const floating=await page.evaluate(async()=>{
+    const issues=[]
+    function contact(selector,transparent,level){
+     const r=document.querySelector('#decor '+selector).getBoundingClientRect()
+     const frame=world.getBoundingClientRect()
+     const delta=r.bottom-r.height*transparent-frame.top-frame.height*level/100
+     if(!r.width||!r.height||Math.abs(delta)>1)issues.push([selector,delta])
+     return r
+    }
+    scene('house')
+    s.home.flowers=true;s.home.candles=true
+    s.visible.fill(1);s.mirrored.fill(true);s.sizes.fill(140)
+    furnish()
+    await Promise.all([...document.querySelectorAll('#decor img')].map(img=>img.decode()))
+    const cup=contact('.newObject .stillLife',.15,50.65)
+    const vase=contact('.vase .stillLife',.05,50.65)
+    const frame=world.getBoundingClientRect()
+    if(cup.left<frame.left+frame.width*.414||cup.right>vase.left+.063*vase.width)issues.push('cup clearance')
+    const gaps=[.018,.04,.04,.05,null,.094,.049,.031,.043,.034,.017,.106,.057,.029]
+    gaps.forEach((gap,i)=>{
+     if(gap)contact('[data-item="'+i+'"] > *',gap,s.objects[i][1])
+    })
+    scene('library')
+    const book=contact('.newObject .stillLife',.11,52.95)
+    if(book.width<1.6*book.height||Math.abs((book.left+book.right)/2-world.getBoundingClientRect().left-.435*frame.width)>1)issues.push('book projection')
+    return issues
+   })
+   assert.deepEqual(floating,[],width+'px scenery contact '+JSON.stringify(floating))
    if(width===1366){
     // Render the actual foley graph, measuring energy independently of the score.
     const levels=await page.evaluate(async()=>{

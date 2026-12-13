@@ -14,8 +14,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 #vignette{background:linear-gradient(180deg,#071115a8,transparent 19%,transparent 72%,#080f10b5 100%),radial-gradient(ellipse at 50% 44%,transparent 49%,#110f0b22 74%,#0a111655);z-index:2}
 #hero,#people img,.furn,#destination{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 100%}
 #hero{aspect-ratio:.654;will-change:transform;filter:drop-shadow(1px 2px 2px #190e103d)}
-#hero:before,.furn:before{content:'';position:absolute;left:8%;width:82%;height:8%;bottom:-2%;background:radial-gradient(ellipse,#100a07b8,transparent 67%)}
-#hero:before{transform:skewX(-35deg);left:-9%;width:100%}
+#hero:before{content:'';position:absolute;left:-9%;width:100%;height:8%;bottom:-2%;background:radial-gradient(ellipse,#100a07b8,transparent 67%);transform:skewX(-35deg)}
 #figure{position:absolute;inset:0 auto 0 50%;width:115%;height:100%;margin-left:-57.5%;background:url(img/maeve.webp) center/auto 100% no-repeat;transform-origin:50% bottom}
 #destination{opacity:0;width:44px;height:16px;border:2px solid var(--gold);border-radius:100%;box-shadow:0 0 10px #f4cb76;pointer-events:none}
 #destination.go{animation:target .7s ease-out}
@@ -132,7 +131,7 @@ b{color:var(--gold)}
  .roomChoices{grid-template-columns:1fr}
  .roomChoice img{aspect-ratio:2.4}
 }
-.furn img{height:100%;display:block;position:relative;pointer-events:none;filter:brightness(.83) sepia(.18) drop-shadow(4px 6px 6px #1a080860)}
+.furn img{height:100%;display:block;position:relative;pointer-events:none;filter:var(--ambient,brightness(1)) brightness(.83) sepia(.18)}
 .furn{touch-action:none;cursor:grab}
 .rug{position:absolute;width:37%;height:15%;border-radius:44%;box-shadow:1px 3px 4px #130a06ad;opacity:.85;border:6px double #c1995d;transform:translate(-50%,-50%);background:repeating-linear-gradient(15deg,#fbd28320 0 3px,#43180735 3px 7px,transparent 7px 14px),repeating-linear-gradient(-15deg,#a8985620 0 4px,#521c1030 4px 8px,transparent 8px 14px),var(--wool)}
 #build{top:16%;left:50%;transform:translateX(-50%);background:#101f21e8;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;width:max-content;max-width:95vw}
@@ -335,12 +334,31 @@ button.pocket:hover,button.pocket:focus-visible{outline-color:var(--gold);backgr
 #decor{isolation:auto}
 :is(#decor,.memory) .rug{z-index:0;transform:translate(-50%,-50%) scale(var(--size))}
 :is(#decor,.memory) .furn{transform:translate(-50%,-100%) scale(var(--size))}
-:is(#decor,.memory) .furn>*{transform:scaleX(var(--flip))}
+/* The saved anchor stays on the floor. Scale the art, padding correction
+   and foot shadows together, including in the small room previews. */
+.furn>*{transform:translateY(var(--gap)) scaleX(var(--flip))}
+.furn:before,.furn:after{content:'';position:absolute;inset:6% 0 -6%;z-index:-1;pointer-events:none;transform:scaleX(var(--flip))}
+.furn:before{background:radial-gradient(ellipse var(--spread,58%) var(--depth,10%) at 50% 90%,#190b04bd,#210e0561 54%,transparent)}
+.furn:after{background:radial-gradient(ellipse var(--foot,9% 2.4%) at var(--left,50% 93%),#120700eb,transparent),
+ radial-gradient(ellipse var(--foot,9% 2.4%) at var(--right,50% 93%),#160900d9,transparent)}
 #spots .marker{z-index:1200}
 .cutout{display:block;height:100%;aspect-ratio:1;background:url(img/furniture.webp) no-repeat;background-size:300% 300%;clip-path:inset(1.2%);pointer-events:none}
-.furn .cutout{filter:brightness(.91) sepia(.09)}
-.furn[data-item="5"]:before,.furn[data-item="11"]:before{bottom:6%}
-.furn[data-item="5"],.furn[data-item="11"]{translate:0 6%}
+.furn .cutout{filter:var(--ambient,brightness(1)) brightness(.91) sepia(.09)}
+.furn[data-item="0"]{--gap:1.8%;--left:16% 94%;--right:85% 94%}
+.furn:has(img[src$="/item1.webp"]){--gap:7.2%;--right:75% 94%}
+.furn:has(img[src$="/item2.webp"]){--gap:3.2%;--left:19% 94%}
+.furn[data-item="1"]{--gap:4%;--left:25% 93%;--right:77% 94%;--spread:48%}
+.furn[data-item="2"]{--gap:4%;--foot:21% 3%;--spread:36%}
+.furn[data-item="3"]{--gap:5%;--foot:36% 2%;--depth:6%;--spread:53%}
+.furn[data-item="5"]{--gap:9.4%;--left:23% 94%;--right:91% 87%}
+.furn[data-item="6"]{--gap:4.9%;--left:10% 94%;--right:94% 94%}
+.furn[data-item="7"]{--gap:3.1%;--left:27% 92%;--right:69% 94%;--spread:37%}
+.furn[data-item="8"]{--gap:4.3%;--left:9% 94%;--right:93% 94%}
+.furn[data-item="9"]{--gap:3.4%;--left:36% 94%;--right:75% 88%;--foot:18% 3%}
+.furn[data-item="10"]{--gap:1.7%;--foot:19% 2%;--spread:34%}
+.furn[data-item="11"]{--gap:10.6%;--left:24% 94%;--right:70% 85%;--foot:24% 4%}
+.furn[data-item="12"]{--gap:5.7%;--foot:37% 4%;--spread:49%}
+.furn[data-item="13"]{--gap:2.9%;--left:40% 94%;--right:72% 89%;--spread:38%}
 .edit header{display:none}
 .edit #build{top:2%;max-width:96vw;width:min(1140px,96vw);padding:12px 16px;background:linear-gradient(135deg,#203232f7,#0e1819fa);box-shadow:0 10px 24px #12090166;max-height:47dvh;overflow:auto}
 .edit .furn.selected,.edit .rug.selected{outline:2px dashed #ffdc8c;outline-offset:3px;z-index:1300!important}

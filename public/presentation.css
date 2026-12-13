@@ -222,12 +222,46 @@ button.pickup:disabled{opacity:1;cursor:default}
 
 /* Tiny still lifes share one illustrated atlas, both in the world and in the journal. */
 .stillLife{display:inline-block;vertical-align:middle;aspect-ratio:1;height:100%;background:url(img/return.webp) no-repeat;background-size:300% 300%;filter:drop-shadow(0 2px 2px #1a0a0277)}
-.newObject,.vase,.mantel,.votives{position:absolute;transform:translate(-50%,-100%);pointer-events:none;aspect-ratio:1;filter:brightness(.91)}
-.vase{left:47%;top:50.5%;height:13%}
-.mantel{left:11%;top:32%;height:9%}
-.mantel>*{width:100%;height:100%}
+/* The origin is a point on the scenery. Compensate for transparent rows
+   below each sprite before projecting it onto its support. */
+.newObject,.vase,.mantel,.votives{position:absolute;transform:translate(-50%,-100%);pointer-events:none;aspect-ratio:1;filter:var(--ambient,brightness(1)) brightness(.91) sepia(.09)}
+:is(.newObject,.vase,.mantel):before,.votives i:before{
+ content:'';position:absolute;bottom:0;left:var(--base,50%);width:var(--contact,100%);height:var(--depth,17%);
+ transform:translate(-50%,34%);background:radial-gradient(ellipse closest-side,#210d02ed,#291102aa 40%,transparent 100%),
+ radial-gradient(ellipse 42% 23% at 50% 65%,#140903,transparent)
+}
+:is(.newObject,.vase)>.stillLife,.mantel>*{
+ display:block;position:relative;width:100%;height:100%;filter:none;
+ transform-origin:50% calc(100% - var(--gap,0%));transform:translateY(var(--gap,0%)) scaleY(var(--tilt,1))
+}
+.newObject[data-place="house"]{--gap:15%;--contact:87%;--base:44.5%;--tilt:.88}
+/* Match the width and shallow viewing angle of the painted stack. */
+.newObject[data-place="library"]{width:5.1%;--gap:11%;--depth:28%;--contact:111%}
+.newObject[data-place="glen"]{--gap:5.7%;--contact:46%;--tilt:.43}
+.newObject[data-place="shore"]{--gap:15.7%;--tilt:.8;--base:42%}
+.newObject[data-place="wood"]{--gap:9.7%;--base:46%}
+.newObject[data-place="wood"] .stillLife{clip-path:inset(0 6%)}
+.newObject[data-place="isle"]{--gap:31%;--base:43%;--contact:87%}
+.newObject[data-place="isle"] .stillLife{clip-path:inset(0 0 23%)}
+.newObject[data-place="cave"]{--gap:5%;--base:46%}
+.newObject[data-place="summit"]{--gap:6%;--base:39%;--tilt:.66}
+.vase{left:51.5%;top:50.65%;height:11%;--gap:5%;--contact:48%;--base:47%}
+.mantel{left:11%;top:31.15%;height:9%}
+.mantel .relic:is(.deer,.heather,.fox,.owl,.raven,.eagle,.alien,.desk,.circle,.tower){--tilt:.38}
+.mantel .deer{--gap:4.7%}
+.mantel .heather{--gap:.9%}
+.mantel .fox{--gap:13.2%}
+.mantel .owl{--gap:.4%}
+.mantel .eagle{--gap:2.1%}
+.mantel :is(.unicorn,.tower,.arch,.pool){--gap:4.3%}
+.mantel .alien{--gap:3.8%}
+.mantel :is(.dawn,.heart){--gap:5.1%}
+.mantel :is(.desk,.circle){--gap:6%}
+.mantel :is(.knight,.box){--gap:8.1%}
+.mantel .cup{--gap:5%}
 .mantel .miniature{border:3px ridge #b5834b;object-fit:cover}
-.votives{left:54%;height:7%;top:50%;display:flex;align-items:end;gap:12%}
+.votives{left:57.5%;height:6%;top:50.65%;display:flex;align-items:end;gap:12%;--contact:150%}
+.votives i:before{z-index:-1}
 .votives i{position:relative;width:20%;height:65%;background:linear-gradient(90deg,#af7134,#ffdf94,#cf8831);border-radius:8%}
 .votives i:nth-child(2){height:100%}
 .votives i:last-child{height:44%}
