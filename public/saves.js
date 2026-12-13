@@ -17,6 +17,10 @@ function readProgress(raw){
    if(!ids(v.moments,moments)||!v.moments.every(id=>state.visited.includes(id)))return null
    state.moments=v.moments
   }
+  if(ids(v.returned,places))state.returned=v.returned.filter(id=>state.visited.includes(id))
+  if(ids(v.changes,places))state.changes=v.changes.filter(id=>state.returned.includes(id))
+  if(ids(v.thoughts,asides))state.thoughts=v.thoughts
+  if(Number.isFinite(v.quietSeconds))state.quietSeconds=Math.max(0,Math.min(600,v.quietSeconds))
   const known=[...v.done,...v.seen]
   state.log=[...new Set([...(Array.isArray(v.log)?v.log.filter(id=>known.includes(id)):[]),...known])]
   // Legacy saves automatically owned every discovered keepsake. A new
@@ -29,6 +33,11 @@ function readProgress(raw){
   }
   // Unrecognized insertions never invalidate an otherwise playable save.
   if(Array.isArray(v.fitted))state.fitted=state.packed.filter(id=>v.fitted.includes(id)&&Object.values(fittings).some(row=>row[2].includes(id)))
+  if(v.home){
+   for(const flag of ['window','candles','flowers'])state.home[flag]=v.home[flag]===true
+   if(state.packed.includes(v.home.relic))state.home.relic=v.home.relic
+   if(integer(v.home.tea,v.day,1))state.home.tea=v.home.tea
+  }
   if(point(v.position))state.position=v.position
   if(v.ending==='stay'||v.ending==='beyond'){
    if(!v.done.includes('heart')||!v.seen.includes('leaflet'))return null

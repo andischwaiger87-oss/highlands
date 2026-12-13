@@ -17,7 +17,9 @@ function stopVoice(){
  if(!currentVoice)return
  const {clip}=currentVoice
  currentVoice=null
- clip.onended=clip.onerror=null
+ $('#aside').hidden=true
+ if(opened==='armchair')$('.seatWords').hidden=true
+ clip.onplaying=clip.onended=clip.onerror=null
  clip.pause()
  clip.removeAttribute('src')
  clip.load()
@@ -58,14 +60,19 @@ function voiceMenu(){
  panel('voices','Sarah · Deutsch','Maeves Stimme',
   (!s.sound?paragraph('Der Spielton ist im Menü ausgeschaltet.'):'')+
   '<label class="vsetting"><input type="checkbox" id="automatic"> Neue Entdeckungen und Schlüsselszenen vorlesen</label>'+
+  '<label class="vsetting"><input type="checkbox" id="thoughtSwitch"> Auch gelegentliche Gedanken beim Erkunden</label>'+
   '<label class="vsetting">Lautstärke <input id="speechLevel" type="range" min="0" max="1" step=".01"></label>'+
   (voiceBank.cup?paragraph('„'+blueCup+'“')+buttons(voiceButton('cup')):paragraph('Noch keine Aufnahmen im Spiel. Du kannst hier eine eigene Sprechprobe zur Musik anhören.'))+
   '<label class="vsetting">Lokale Sprechprobe <input id="audition" type="file" accept="audio/*"></label>'+
   '<div id="sampleControls"></div><p class="fine">Die Datei bleibt auf deinem Gerät und wird beim Schließen vergessen.</p>'+
   buttons(act('menu','Zurück'),primary('close','Zum Spiel')))
  const auto=$('#automatic'),level=$('#speechLevel')
+ const thoughts=$('#thoughtSwitch')
+ thoughts.checked=study.thoughts!==false
+ thoughts.disabled=study.autoVoice===false
+ thoughts.onchange=()=>{study.thoughts=thoughts.checked;saveStudy()}
  auto.checked=study.autoVoice!==false
- auto.onchange=()=>{study.autoVoice=auto.checked;saveStudy()}
+ auto.onchange=()=>{study.autoVoice=auto.checked;thoughts.disabled=!auto.checked;saveStudy()}
  level.value=voiceLevel()
  level.oninput=()=>{
   study.voiceVolume=+level.value

@@ -39,7 +39,8 @@ function mixNature(){
  const level=opened==='pool'||!s.sound?0:currentVoice?.2:modal.open?.38:1
  nature.bus.gain.setTargetAtTime(level,now,.095)
  const id=s.place,[u,v,freq,amount]=soundMap[id]
- const shelter=indoor()||id==='cave'
+ const open=id==='house'&&s.home.window
+ const shelter=indoor()&&!open||id==='cave'
  const swell=.74+.24*sin(t*1.36)+.18*cos(t*.81)
  function mix(node,hz,gain,pan){
   node.filter.frequency.setTargetAtTime(hz,now,.34)
@@ -49,7 +50,7 @@ function mixNature(){
  const local=soundDirection(u,v),glass=soundDirection(id==='library'?55:49,85)
  mix(nature.local,freq,amount*local.level*(id==='wood'?1:swell),local.pan)
  mix(nature.breeze,shelter?310:610+220*sin(t*.71),shelter?.035:.105+.045*gust(t,.4)+.036*valley.cloud,.42*sin(t*.28))
- mix(nature.rain,shelter?1250:3900,valley.rain*(id==='cave'?.019:indoor()?.13*glass.level:.095),indoor()?glass.pan:.15*cos(t*.24))
+ mix(nature.rain,shelter?1250:3900,valley.rain*(id==='cave'?.019:open?.32*glass.level:indoor()?.13*glass.level:.095),indoor()?glass.pan:.15*cos(t*.24))
  if(nature.note<t&&!modal.open){
   nature.note=t+2+Math.random()*6
   if(id==='house')natureNote('crackle',14,84)

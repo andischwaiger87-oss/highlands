@@ -1,6 +1,8 @@
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const shapes={
+ cup:'M3 6h13v6a6.5 6.5 0 0 1-13 0zM16 7h2a3.5 3.5 0 0 1 0 7h-2M2 21h18M7 1v2m5-2v2',
+ eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  play:'M7 4l13 8-13 8z',
  music:'M9 17V5l12-2v12M9 9l12-2M9 17a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M21 15a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0',
  voice:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8',
@@ -44,7 +46,7 @@ const tag=t=>'<div class="eyebrow">'+t+'</div>'
 const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
 const key='highlands.aster.1'
 function fresh(){
- return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],fitted:[],moments:[],visited:['glen'],boards:{},chair:0,rug:0,
+ return {returned:[],changes:[],thoughts:[],quietSeconds:38,home:{},place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],fitted:[],moments:[],visited:['glen'],boards:{},chair:0,rug:0,
  objects:[[33,83],[46,86],[78,80],[62,76],[40,85]],visible:[1,1,1,1,1]}
 }
 let persistent=true,loadNotice=''
@@ -141,7 +143,7 @@ function tick(n,announce=true){
 }
 function hud(){
  $('#location').textContent=places[s.place][0];time()
- $('#top').innerHTML=navBtn('sound',s.sound?'Ton ausschalten':'Ton einschalten',s.sound?'sound':'mute')+(document.fullscreenEnabled?navBtn('full','Vollbild','full'):'')+navBtn('menu','Menü','menu')
+ $('#top').innerHTML=navBtn('reveal','Symbole zeigen · H','eye')+navBtn('sound',s.sound?'Ton ausschalten':'Ton einschalten',s.sound?'sound':'mute')+(document.fullscreenEnabled?navBtn('full','Vollbild','full'):'')+navBtn('menu','Menü','menu')
  $('#bottom').innerHTML=navBtn('map','Karte','map',true)+navBtn('journal','Tagebuch','book',true)+navBtn('bag','Rucksack','bag',true)
  const obj=objective()
  $('#quest').innerHTML=tag(icon('goal')+(s.ending?'Freie Erkundung':'Aktuelles Ziel'))+(obj?obj[1]:'Erkunde das Tal')
@@ -166,6 +168,7 @@ function scheduleTrace(){
 }
 function available(sp){
  const id=sp[4]
+ if(id==='change')return s.returned.includes(s.place)
  if(id==='frame')return frameReady()
  if(id==='reunion')return meetingReady()
  if(id==='unicorn')return done('circle')||seen(id)
@@ -187,9 +190,10 @@ function markers(){
   const destination=id[0]==='@'?id.slice(1):portals[id]
   const passage=destination&&(id[0]==='@'||done(id)||(id==='falls'&&done('spiral')))
   const label=passage&&id[0]!=='@'?places[destination][0]:title
+  const subdued=seen(id)||done(id)||id==='change'&&s.changes.includes(s.place)
   const cls=passage?'way '+(a<14?'left-edge':a>84?'right-edge':''):main?'primary':secret&&!seen(id)&&!done(id)?'secret':''
   const symbol=remaining?'bag':passage?(img==='back'?'back':id==='boat'?'boat':id==='@house'?'house':'exit'):done(id)&&!threshold?'check':img
-  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+label+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker '+(remaining?'waiting ':'')+(secret===2?'trace ':'')+cls+'"><span class="badge">'+icon(symbol)+'</span><small>'+label+(passage?' ›':'')+'</small></button>'
+  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+label+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker '+(subdued?'known ':'')+(remaining?'waiting ':'')+(secret===2?'trace ':'')+cls+'"><span class="badge">'+icon(symbol)+'</span><small>'+label+(passage?' ›':'')+'</small></button>'
  }).join('')
  let friend=s.place==='wood'?'unicorn':s.place==='cave'?'alien':''
  $('#people').innerHTML=s.place==='glen'&&meetingReady()?friendsAtHome():friend&&seen(friend)?'<img alt="'+notes[friend][0]+'" src="img/'+friend+'.webp" style="'+(friend==='alien'?'height:25%;left:29%;top:74%':'height:34%;left:22%;top:77%')+'">':''
@@ -202,6 +206,9 @@ function scene(id,initial=false){
   else if(id==='isle'||s.place==='isle')foley('splash')
   else if(id==='cave'||s.place==='cave')foley('stone')
  }
+ if(!initial&&id!==s.place&&s.visited.includes(id)&&!s.returned.includes(id))s.returned.push(id)
+ if(initial)nextAttempt=0
+ hereSince=valley.t;puzzleUntil=0
  skips.length=tracks.length=0;returnTrip=null
  closePanel();target=null;releaseInput();s.place=id
  if(!s.visited.includes(id))s.visited.push(id)
@@ -235,7 +242,7 @@ function position(){
  hero.style.left=pct(x);hero.style.top=pct(y)
  let size=actorHeight()
  hero.style.height=pct(size)
- hero.style.zIndex=s.place==='house'?Math.round(y*10):1
+ hero.style.zIndex=Math.round(y*10)
 }
 function go(a,b,spot){
  // A fresh click takes ownership even when a keyup was lost.
@@ -355,6 +362,7 @@ function update(ms){
  if(walkingLast&&!walking&&!building)save(false)
  walkingLast=walking
  advanceValley(dt,walking)
+ if(!modal.open)quietTime(dt,walking)
  if(!building&&!drag&&(walking||target)){
   let dest=clamp(x*w/100-innerWidth*.5,0,w-innerWidth)
   pan+=(dest-pan)*Math.min(1,dt*6)
@@ -368,7 +376,7 @@ function update(ms){
 }
 
 // Menus, narrative and room editor
-function closePanel(){leaveVoice();sequence++;opened='';modal.close();attachReceipt()}
+function closePanel(){revealPoints();leaveVoice();sequence++;opened='';modal.close();attachReceipt()}
 function panel(id,sub,title,body,cls=''){
  leaveVoice();sequence++;opened=id;releaseInput();target=null;stopMotion()
  if(['read','map','journal','write','shelf','leaflet'].includes(id))foley('page')
@@ -430,6 +438,7 @@ function journal(page=0){
  const lead=tag('Maeves Tagebuch · Tag '+s.day)+'<h1>Das Schweigen des Sees</h1>'+paragraph(intro)+voiceButton('intro')+
   '<div class="seals">'+s.done.length+' / '+Object.keys(puzzles).length+' Rätsel &ensp;·&ensp; '+s.visited.length+' / '+Object.keys(places).length+' Orte &ensp;·&ensp; '+s.seen.length+' / '+Object.keys(notes).length+' Funde</div>'+
   buttons(act('map',icon('map')+'Karte'),act('write',icon('pen')+'Schreibbuch'),
+   s.changes.length?act('changes','Bei meiner Rückkehr'):'',s.thoughts.length?act('thoughts','Flüchtige Gedanken'):'',
    s.moments.length?act('moments',icon('star')+'Stille Augenblicke'):'',
    seen('leaflet')?act('leaflet','Traumblatt'):'',s.ending?act('ending','Epilog lesen'):'')
  const goal=page?'':(o?'<div class="todo">'+tag(places[o[2]][0])+o[1]+'</div>':'')+(marginNote()?paragraph(marginNote()):'')
@@ -454,7 +463,7 @@ function examine(id){
  panel('item',title,item,'<div class="specimen">'+keepsake(id)+'</div>'+paragraph(story)+buttons(primary('bag','Zurück zum Rucksack'),voiceButton(id),act('journal','Tagebuch')))
 }
 function help(){
- panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Tippe auf „In den Rucksack legen“, um einen Fund mitzunehmen. Lässt du ihn liegen, findest du ihn am Rucksacksymbol wieder. Das Tagebuch merkt sich den Ort.')+paragraph('Tippe auf freies Wasser, um einen Stein springen zu lassen. Bleib bei verborgenen Spuren kurz stehen. Manche Fassungen öffnen sich erst, wenn du ein Fundstück aus dem Rucksack einsetzt.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
+ panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Tippe auf „In den Rucksack legen“, um einen Fund mitzunehmen. Lässt du ihn liegen, findest du ihn am Rucksacksymbol wieder. Das Tagebuch merkt sich den Ort.')+paragraph('Tippe auf freies Wasser, um einen Stein springen zu lassen. Bleib bei verborgenen Spuren kurz stehen. Manche Fassungen öffnen sich erst, wenn du ein Fundstück aus dem Rucksack einsetzt.')+paragraph('Das Auge oder H zeigt die Symbole sechs Sekunden lang. P öffnet den Fotomodus. Unter „Freie Sicht“ kannst du die Symbole dauerhaft einblenden.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
 }
 // Each still occupies one cell of a 4 × 4 filmstrip.
 const views=[
@@ -493,7 +502,7 @@ function hearth(){
  const fire='<div class="hearth">'+detail('rest')+sparks+'</div>'
  const line=s.day>=2&&(!s.cupDay||s.day===s.cupDay)?'cup':seen('portrait')?'frameThought':'fire'
  const words={cup:blueCup,frameThought,fire:fireThought}[line]
- panel('rest','Mein Cottage','Am Kamin',fire+paragraph(words)+buttons(primary('rest','Bis morgen ruhen'),voiceButton(line),act('close','Aufstehen')))
+ panel('rest','Mein Cottage','Am Kamin',fire+paragraph(words)+buttons(primary('rest','Bis morgen ruhen'),act('home-back','Zeit für mich'),voiceButton(line),act('close','Aufstehen')))
  if(line==='cup')s.cupDay=s.day
  if(s.lastFire!==line){s.lastFire=line;save(false);speak(line)}
 }
@@ -532,7 +541,9 @@ function interact(id){
  if(id==='heart'&&done(id))return leftBehind(id)?result(id):gate()
  if(id==='shelf')return shelf(0)
  if(id==='dreams')return shelf(1)
- if(id==='continue')return readBook(study.last)
+ if(id==='change')return readChange(s.place,true)
+ if(id==='daily')return daily()
+ if(id==='continue')return armchair('book')
  if(id==='write')return drafts()
  if(id==='build')return edit(true)
  if(id==='rest')return hearth()
@@ -559,7 +570,7 @@ function result(id){
 }
 function win(id){
  const first=!done(id)
- if(first){s.done.push(id);s.log.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
+ if(first){puzzleUntil=valley.t+15;s.done.push(id);s.log.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
  result(id)
  if(opened==='result')speak(id)
 }
@@ -569,6 +580,14 @@ function command(cmd){
  if(building)return adjustRoom(key,val)
  if(['fit','fetch','unlock'].includes(key))return lockAction(key,val)
  if(key==='retrace')return retrace()
+ if(key==='reveal')return revealPoints()
+ if(key==='photo')return photograph(true)
+ if(key==='view')return viewOptions()
+ if(key==='thoughts')return thoughtsPage()
+ if(key==='changes')return changesPage()
+ if(key==='recall')return readChange(val)
+ if(key==='home')return atHome(val)
+ if(key==='display')return showRelic(val)
  if(key==='observe')return observe()
  if(key==='moments')return momentJournal()
  if(key==='memory')return readMoment(val)
@@ -810,6 +829,7 @@ function surfaceHit(nodes,px,py){
 }
 playSurface.addEventListener('pointerdown',e=>{
  if(modal.open||e.isPrimary===false||e.button!==0||e.target.closest('[data-do],#action,#build,nav'))return
+ if(!building)revealPoints()
  releaseInput();activated=null
  let marker=e.target.closest('[data-spot]')
  let item=building?e.target.closest('[data-item]'):null
@@ -840,6 +860,7 @@ playSurface.addEventListener('pointerup',e=>{
  const tap=drag
  checkNearby=true;drag=null
  if(tap.place!==s.place||modal.open)return
+ if(photoMode){if(Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<10)photograph(false);return}
  if(building){save();furnish()}
  else if(tap.marker){
   activated=tap.marker
@@ -872,6 +893,7 @@ addEventListener('keydown',e=>{
   return
  }
  const k=e.key.toLowerCase();if(e.target.matches('textarea,input'))return;startSound()
+ if(photoMode){e.preventDefault();photograph(false);return}
  if(k==='escape'){
   if(!modal.open){e.preventDefault();if(building)edit(false);else menu()}
   return
@@ -880,6 +902,8 @@ addEventListener('keydown',e=>{
  let link={m:'map',j:'journal',r:'bag'}[k]
  if(link&&!e.repeat){opened===link?closePanel():command(link);return}
  if(modal.open)return
+ if(k==='h')return revealPoints()
+ if(k==='p'&&!e.repeat)return photograph(true)
  if(k==='i'&&!e.repeat&&moment.age)return observe()
  if(k==='e'&&!e.repeat)return nearest()
  if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k))return

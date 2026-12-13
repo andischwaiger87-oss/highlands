@@ -205,3 +205,67 @@ button.pickup:disabled{opacity:1;cursor:default}
 .tryItem:hover,.tryItem:focus-visible{color:var(--gold);border-color:var(--gold)}
 .tryItem>*:first-child{width:52px;height:52px;object-fit:contain}
 @media(max-width:500px){.setting .closeup{aspect-ratio:2.12}.imprint small{font-size:12px}.kit{grid-template-columns:repeat(3,minmax(0,1fr))}.tryItem{font-size:14px}}
+
+/* Quiet exploration. Opacity never removes a hit area or a keyboard target. */
+#spots .marker{transition:opacity .55s}
+#spots.quiet .marker:not(.near,.approaching,.way,.trace,.waiting,:focus-visible,:hover){opacity:0}
+#spots.quiet .way:not(.near,.approaching,:focus-visible,:hover){opacity:.7}
+#spots:not(.quiet) .known:not(.near,.approaching,.primary,.way,.waiting,:focus-visible,:hover){opacity:.65}
+#spots .marker:is(.near,.approaching,:focus-visible,:hover){transition-duration:.12s}
+#game.landscape>:not(#world,#vignette),.landscape #spots,.landscape #destination{display:none}
+.landscape #world{cursor:none}
+#aside{position:absolute;bottom:calc(19% + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;border-radius:12px;padding:10px 20px;background:#0b141ce6;font:italic clamp(16px,1.35vw,21px)/1.4 Georgia,serif;text-align:center;width:max-content;max-width:min(90vw,540px);text-wrap:balance}
+@media(max-width:680px){#aside{bottom:calc(156px + env(safe-area-inset-bottom))}}
+@media(max-height:520px){#aside{bottom:32%;padding:5px 12px}}
+@media(max-width:405px){#place .crest{display:none}#top{gap:5px}#location{font-size:18px}}
+@media(min-width:601px) and (max-width:970px){#compass{display:none}}
+
+/* Tiny still lifes share one illustrated atlas, both in the world and in the journal. */
+.stillLife{display:inline-block;vertical-align:middle;aspect-ratio:1;height:100%;background:url(img/return.webp) no-repeat;background-size:300% 300%;filter:drop-shadow(0 2px 2px #1a0a0277)}
+.newObject,.vase,.mantel,.votives{position:absolute;transform:translate(-50%,-100%);pointer-events:none;aspect-ratio:1;filter:brightness(.91)}
+.vase{left:47%;top:50.5%;height:13%}
+.mantel{left:11%;top:32%;height:9%}
+.mantel>*{width:100%;height:100%}
+.mantel .miniature{border:3px ridge #b5834b;object-fit:cover}
+.votives{left:54%;height:7%;top:50%;display:flex;align-items:end;gap:12%}
+.votives i{position:relative;width:20%;height:65%;background:linear-gradient(90deg,#af7134,#ffdf94,#cf8831);border-radius:8%}
+.votives i:nth-child(2){height:100%}
+.votives i:last-child{height:44%}
+.votives i:after{content:'';position:absolute;bottom:100%;left:25%;width:50%;aspect-ratio:.5;background:#fffbd5;border-radius:80% 10% 70% 35%;box-shadow:0 0 7px 3px #ffae24,0 0 30px 9px #ffa32bb0}
+.openWindow{position:absolute;top:17%;left:43%;width:20.8%;height:33%;transform-origin:0 50%;background:linear-gradient(115deg,#f6fcff33,#9dc6da18);border:4px ridge #9c5e33;transform:perspective(520px) rotateY(-68deg);box-shadow:1px 3px 4px #27110580;pointer-events:none}
+.btn .stillLife{height:38px;margin-right:10px}
+.foundArt{height:clamp(110px,22dvh,200px);margin-bottom:20px;text-align:center;background:radial-gradient(closest-side,#e3b47635,transparent)}
+.rituals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rituals .btn{display:flex;align-items:center;text-align:left;padding:10px 12px;font:16px/1.26 Georgia,serif}
+.ritual svg{color:var(--gold);flex:none}
+.exhibit>*{width:40px;height:40px;margin-right:8px}
+.memory.hearthView{animation:none;border-radius:7px;box-shadow:0 0 0 1px #eac68570}
+#modal.fireside{max-width:min(94vw,880px);background:linear-gradient(120deg,#453226,#1a2423 60%,#0b171b)}
+#modal.fireside #content{display:grid;grid-template-columns:46% minmax(0,1fr);padding:0}
+.fireside section{padding:clamp(26px,3vw,44px);align-self:center}
+.fireside h1{font-size:clamp(26px,3vw,36px);text-wrap:balance}
+.fireside p{font:18px/1.55 Georgia,serif;color:#f6e8cd}
+.seatScene{position:relative;overflow:hidden;min-height:402px;isolation:isolate}
+.seatScene:before{content:'';position:absolute;inset:-4px;z-index:-1;background:linear-gradient(#1b100209,#33160248),url(img/house.webp) left center/cover;filter:blur(1.6px)}
+.seatScene.library:before{background-image:linear-gradient(#1b100209,#33160248),url(img/library.webp)}
+.seated{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);width:98%;max-width:400px;aspect-ratio:1;background:url(img/fireside.webp) 0 0/300% 200% no-repeat;filter:drop-shadow(-3px 6px 6px #140b00a3)}
+.tea .seated{background-position-y:100%}
+@media(prefers-reduced-motion:no-preference){
+ .tea .seated{animation:sip 7.5s steps(1,end) infinite}
+ .book .seated{animation:leafThrough 8s steps(1,end) infinite}
+ .votives i:after{animation:flame .36s ease-in-out infinite alternate}
+ .votives i:nth-child(2):after{animation-delay:-.21s}
+ @keyframes sip{0%,44%,100%{background-position-x:0%}12%,39%{background-position-x:50%}16%{background-position-x:100%}}
+ @keyframes leafThrough{0%,100%{background-position-x:0%}14%,76%{background-position-x:50%}21%,82%{background-position-x:100%}}
+ @keyframes flame{to{opacity:.82;transform:scaleY(.8) rotate(-12deg)}}
+}
+@media(max-width:640px){
+ #modal.fireside #content{display:block}
+ .seatScene{height:min(75vw,39dvh);min-height:0}
+ .seated{width:auto;height:97%}
+ .fireside section{padding:21px}
+ .fireside p{font-size:16px}
+ .rituals .btn{font-size:15px;padding:9px}
+}
+@media(max-width:380px){.rituals{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#spots .marker{transition:none}}

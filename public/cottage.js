@@ -22,12 +22,12 @@ function furnitureArt(i){
  return '<span class="cutout" style="background-position:'+k%3*50+'% '+Math.floor(k/3)*50+'%"></span>'
 }
 function furnish(){
- if(s.place!=='house'){$('#decor').innerHTML='';return}
- $('#decor').innerHTML=roomContents()
+ if(s.place!=='house'){$('#decor').innerHTML=changeArt();return}
+ $('#decor').innerHTML=changeArt()+roomContents()
 }
 function roomContents(){
  extendRoom()
- return s.objects.map(([a,b],i)=>{
+ return littleThings()+s.objects.map(([a,b],i)=>{
   if(!s.visible[i])return ''
   const focus=building&&selectedPiece===i?' selected':''
   const style='left:'+pct(a)+';top:'+pct(b)+';--size:'+s.sizes[i]/100

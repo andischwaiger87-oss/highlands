@@ -76,3 +76,11 @@ Am Sternentor zeigt „Ein Blick nach Hause“ die eigene Einrichtung. Eine von 
 Der [Krea-Prompt mit den beiden Originalbildern](KREA.md) enthält auch die Schritte zum Austausch des Vorspanns. Beim Laden kannst du „Ton ein“ oder „Überspringen“ wählen. Escape beendet den Vorspann. Im Menü lässt er sich erneut ansehen.
 
 Bei einem neuen Fund bestätigt eine Animation den Zugang. Der goldene Punkt am Rucksack bleibt bis zum Öffnen sichtbar. Bereits betrachtete Gegenstände werden beim erneuten Besuch nicht ein zweites Mal als Fund gemeldet.
+
+## Freie Sicht und Heimkehr
+
+- Nach sechs Sekunden treten die Symbole zurück. Nähe, Tastaturfokus oder Zeigen mit der Maus bringt sie zurück. Tippe auf das Auge oder drücke H für alle zugänglichen Ziele. Unter „Freie Sicht“ kannst du die Anzeige dauerhaft einschalten. P öffnet den Fotomodus. Ein Tipp oder Esc beendet ihn.
+- Bei der ersten Rückkehr an jeden der acht Orte gibt es etwas Neues zu entdecken. Ein Neuladen zählt dafür nicht. Bereits betrachtete Stücke stehen im Tagebuch unter „Bei meiner Rückkehr“.
+- Unter „Zeit für mich“ am Cottage-Fenster oder am Kamin kann Maeve Tee aufgießen, lesen, das Fenster öffnen, Kerzen anzünden, die Vase aufstellen und einen Fund auf dem Kaminsims zeigen. Ein ausgestellter Fund ist weiterhin für Rätsel verfügbar. Den Sessel zum Lesen gibt es nach dem ersten Bibliotheksbesuch. Eine Tasse Tee lässt zehn Spielminuten vergehen.
+- Zwölf optionale Gedanken mit Sarahs Stimme reagieren auf Maeves Erlebnisse. Nach einem spontanen Gedanken vergehen mindestens fünf aktive Spielminuten in Echtzeit bis zum nächsten. Jeder Gedanke kommt von selbst nur einmal pro Spielstand und bleibt im Tagebuch abspielbar. Unter „Maeves Stimme“ kannst du die Gedanken abschalten.
+- Maeve untersucht bodennahe Funde in einer unterbrechbaren Bewegung. Lesen und Teetrinken haben eigene animierte Nahansichten. Bei reduzierter Bewegung bleiben die Nahansichten still.

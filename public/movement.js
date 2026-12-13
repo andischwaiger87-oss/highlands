@@ -36,7 +36,7 @@ function turnToward(dt,angle){
 const poses={}
 let lastDraw='',requested=null
 function preloadPoses(){
- for(const name of ['maeve','idle','turn',...strides]){
+ for(const name of ['maeve','idle','turn',...strides,'reach']){
   const img=new Image()
   poses[name]=img
   img.onload=()=>{
@@ -136,10 +136,7 @@ function walkFrame(dt,render=true){
  let dy=Number(!!(held.s||held.arrowdown))-Number(!!(held.w||held.arrowup))
  if(dx||dy)target=null
  if(target?.arrived){
-  const sp=target.spot
-  if(facePoint(sp[0],sp[1],dt)){
-   target=null;stopMotion();interact(sp[4])
-  }
+  arrival(dt,target.spot)
   return false
  }
  if(target){dx=target.a-x;dy=target.b-y}
@@ -161,12 +158,10 @@ function walkFrame(dt,render=true){
   x=target.a;y=target.b
   const sp=target.spot
   gait.vx=gait.vy=0
-  if(sp&&!valley.reduced&&!facePoint(sp[0],sp[1],dt)){
+  if(sp){
    target.arrived=true
-   return false
-  }
-  target=null;stopMotion()
-  if(sp)interact(sp[4])
+   arrival(dt,sp)
+  }else{target=null;stopMotion()}
   return false
  }
  let ox=x,oy=y
@@ -188,4 +183,49 @@ function walkFrame(dt,render=true){
  if(Math.floor(gait.phase/2)!==Math.floor(old/2))groundContact(gait.phase%4<2?1:-1)
  if(render)pose(weight>.18)
  return true
+}
+
+// A short, interruptible ground inspection. The soles stay anchored while
+// the torso lowers. Each source row has a different baseline.
+const groundFinds=['heather','deer','fox','owl','raven','eagle','hoof','pearl','print','thread']
+function inspectGround(sp){
+ const id=sp[4]
+ return !valley.reduced&&poses.reach?.naturalWidth&&poses.reach.complete&&
+  (id==='change'?!indoor():groundFinds.includes(id)&&!s.packed.includes(id))
+}
+function arrival(dt,sp){
+ if(inspectGround(sp)){
+  const left=sp[0]===x?x>50:sp[0]<x
+  if(target.bend===undefined){
+   const angle=(left?-1:1)*PI/2
+   turnToward(dt,angle)
+   pose(false)
+   if(cos(angle-gait.angle)<.999)return
+   target.bend=0
+  }
+  target.bend+=dt
+  const frames=[0,1,2,3,4,5,5,5,4,3,2,1,0]
+  const index=frames[Math.floor(target.bend/.085)]
+  if(index!==undefined){
+   requested={name:'reach',index,left}
+   paintReach(index,left)
+   return
+  }
+ }else if(!valley.reduced&&!facePoint(sp[0],sp[1],dt))return
+ target=null;stopMotion();interact(sp[4])
+}
+function paintReach(index,left){
+ const token='reach:'+index+':'+left
+ if(lastDraw===token)return
+ const c=figure.getContext('2d')
+ const y0=index<3?0:551,base=index<3?542:1012
+ const foot=[249,219,196,226,199,176][index]
+ const k=1.84
+ c.save()
+ c.clearRect(0,0,figure.width,figure.height)
+ c.translate(figure.width/2,990)
+ if(left)c.scale(-1,1)
+ c.drawImage(poses.reach,index%3*512,y0,512,base-y0+6,-foot*k,(y0-base)*k,512*k,(base-y0+6)*k)
+ c.restore()
+ lastDraw=token
 }

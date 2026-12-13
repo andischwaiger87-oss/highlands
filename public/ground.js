@@ -34,6 +34,12 @@ const stands={
  house:{'@glen':[9,97],rest:[15,84],frame:[22,83],build:[40,92],scope:[65,81],desk:[91,83],box:[79,82],'@library':[88,97]}
 }
 function approachPoint(sp){
+ if(sp[4]==='change'&&!indoor()){
+  const [u,v]=returns[s.place]
+  const depth=clamp(v,floor(),108)
+  const reach=(17+(depth-floor())*1.04)*.35*h/w
+  return onGround(u+(u>50?reach:-reach),depth)
+ }
  const [a,b]=stands[s.place]?.[sp[4]]||[sp[0],Math.max(floor()+2,sp[1]+6)]
  return onGround(a,b)
 }

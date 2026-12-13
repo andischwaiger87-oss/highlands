@@ -58,7 +58,7 @@ function menu(){
   entry('journal','book','Tagebuch')+entry('write','pen','Schreibbuch'))
  const preferences=group('Spiel & Klang',entry('sound',s.sound?'sound':'mute',s.sound?'Ton aus':'Ton ein')+entry('voices','voice','Maeves Stimme')+
   entry('music','music','Musik & Effekte')+entry('help','controls','Steuerung')+
-  entry('replay','film','Intro ansehen')+entry('snapshots','save','Spielstand sichern'))
+  entry('view','eye','Freie Sicht')+entry('replay','film','Intro ansehen')+entry('snapshots','save','Spielstand sichern'))
  const footer='<div class="menuFoot"><div class="saveState">'+icon(persistent?'check':'warning')+saveSummary()+'</div>'+act('reset','Neues Spiel','resetLink')+'</div>'
  panel('menu','','',header+'<div class="menuPanel">'+resume+travel+preferences+footer+'</div>','pauseMenu')
 }
