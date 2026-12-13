@@ -15,6 +15,14 @@ function readProgress(raw){
   const state={...fresh(),place:v.place,day:v.day,min:v.min,sound:v.sound!==false,done:v.done,seen:v.seen,visited:v.visited}
   const known=[...v.done,...v.seen]
   state.log=[...new Set([...(Array.isArray(v.log)?v.log.filter(id=>known.includes(id)):[]),...known])]
+  // Legacy saves automatically owned every discovered keepsake. A new
+  // save may deliberately have an empty bag despite a full journal.
+  const found=state.log.filter(id=>keepsakes.includes(id))
+  if(v.packed===undefined)state.packed=found
+  else{
+   if(!list(v.packed,id=>found.includes(id))||new Set(v.packed).size!==v.packed.length)return null
+   state.packed=v.packed
+  }
   if(point(v.position))state.position=v.position
   if(v.ending==='stay'||v.ending==='beyond'){
    if(!v.done.includes('heart')||!v.seen.includes('leaflet'))return null

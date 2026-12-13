@@ -41,9 +41,10 @@ const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+shapes[n]+
 const act=(id,text,c='btn')=>'<button class="'+c+'" data-do="'+id+'">'+text+'</button>'
 const navBtn=(id,name,img,caption=false)=>'<button data-do="'+id+'" class="'+id+'" aria-label="'+name+'" title="'+name+'"><span class="round">'+icon(img)+'</span>'+(caption?name:'')+'</button>'
 const tag=t=>'<div class="eyebrow">'+t+'</div>'
+const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
 const key='highlands.aster.1'
 function fresh(){
- return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],visited:['glen'],boards:{},chair:0,rug:0,
+ return {place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],visited:['glen'],boards:{},chair:0,rug:0,
  objects:[[33,83],[46,86],[78,80],[62,76],[40,85]],visible:[1,1,1,1,1]}
 }
 let persistent=true,loadNotice=''
@@ -195,6 +196,7 @@ let checkNearby=true
 function markers(){
  checkNearby=true;near=null;$('#action').innerHTML='';$('#keys').hidden=false
  $('#spots').innerHTML=spots[s.place].map(([a,b,img,title,id,secret],i)=>{
+  const remaining=leftBehind(id==='frame'?'portrait':id)
   const threshold=id==='heart'&&done(id)
   if(threshold){title=s.ending?'Epilog':'Sternentor';img='star'}
   if(id==='shelf'&&objective()?.[0]==='leaflet')title='Bücherregal · Klarträumen'
@@ -203,8 +205,8 @@ function markers(){
   const passage=destination&&(id[0]==='@'||done(id)||(id==='falls'&&done('spiral')))
   const label=passage&&id[0]!=='@'?places[destination][0]:title
   const cls=passage?'way '+(a<14?'left-edge':a>84?'right-edge':''):main?'primary':secret&&!seen(id)&&!done(id)?'secret':''
-  const symbol=passage?(img==='back'?'back':id==='boat'?'boat':id==='@house'?'house':'exit'):done(id)&&!threshold?'check':img
-  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+label+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker '+(secret===2?'trace ':'')+cls+'"><span class="badge">'+icon(symbol)+'</span><small>'+label+(passage?' ›':'')+'</small></button>'
+  const symbol=remaining?'bag':passage?(img==='back'?'back':id==='boat'?'boat':id==='@house'?'house':'exit'):done(id)&&!threshold?'check':img
+  return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+label+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker '+(remaining?'waiting ':'')+(secret===2?'trace ':'')+cls+'"><span class="badge">'+icon(symbol)+'</span><small>'+label+(passage?' ›':'')+'</small></button>'
  }).join('')
  let friend=s.place==='wood'?'unicorn':s.place==='cave'?'alien':''
  $('#people').innerHTML=s.place==='glen'&&meetingReady()?friendsAtHome():friend&&seen(friend)?'<img alt="'+notes[friend][0]+'" src="img/'+friend+'.webp" style="'+(friend==='alien'?'height:25%;left:29%;top:74%':'height:34%;left:22%;top:77%')+'">':''
@@ -395,7 +397,6 @@ const paragraph=t=>'<p>'+t+'</p>'
 function map(){
  panel('map','','','<div class="chart">'+Object.entries(places).map(([id,[name,img,a,b]])=>'<button class="pin '+(id===s.place?'current':'')+'" style="left:'+pct(a)+';top:'+pct(b)+'" data-do="travel-'+id+'"><span class="round">'+icon(accessible(id)?img:'lock')+'</span><span>'+name+'</span></button>').join('')+'</div><div class="mapfooter"><h2>Loch Aster</h2><span id="travel">Wähle ein Ziel für die Schnellreise.</span></div>','map')
 }
-const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
 function keepsake(id){
  if(id==='portrait')return '<img class="miniature" src="img/portrait.webp" alt="">'
  if(id==='reunion')return '<svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h15v3q0 8-7 8H9q-6 0-6-8ZM18 10q8-1 2 5l-3 1M2 22h18M8 6q-2-2 0-4m4 5q-2-2 0-4"/></svg>'
@@ -412,7 +413,8 @@ function journal(page=0){
  const o=objective(),log=s.log.slice().reverse(),total=Math.max(1,Math.ceil(log.length/2))
  const entries=log.slice(page*2,page*2+2).map(id=>{
   const [name,story,item]=notes[id]||[puzzles[id][1],puzzles[id][6],puzzles[id][7]]
-  return '<div class="record">'+(item?keepsake(id):'')+'<h2>'+name+'</h2>'+paragraph(story)+voiceButton(id)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
+  const status=leftBehind(id)?'<p class="leftBehind">'+icon('bag')+item+' · Liegt noch vor Ort · '+places[findPlace(id)][0]+'</p>':''
+  return '<div class="record">'+(item?keepsake(id):'')+'<h2>'+name+'</h2>'+paragraph(story)+status+voiceButton(id)+(id==='portrait'?act('picture','Bild ansehen'):'')+'</div>'
  }).join('')
  const lead=tag('Maeves Tagebuch · Tag '+s.day)+'<h1>Das Schweigen des Sees</h1>'+paragraph(intro)+voiceButton('intro')+
   '<div class="seals">'+s.done.length+' / '+Object.keys(puzzles).length+' Rätsel &ensp;·&ensp; '+s.visited.length+' / '+Object.keys(places).length+' Orte &ensp;·&ensp; '+s.seen.length+' / '+Object.keys(notes).length+' Funde</div>'+
@@ -424,21 +426,22 @@ function journal(page=0){
 }
 function inventory(){
  $('#bottom').classList.remove('unpacked')
- const list=s.log.filter(id=>keepsakes.includes(id)).reverse()
+ const list=s.packed.slice().reverse()
  const cards=list.map(id=>act('item-'+id,keepsake(id)+'<span>'+(notes[id]?.[2]||puzzles[id][7])+'</span>','pocket'+(newFinds.has(id)?' fresh':''))).join('')
  newFinds.clear()
  panel('bag','','','<div class="packshot"></div><section>'+tag('Maeves Ausrüstung')+'<h1>Rucksack</h1>'+
   buttons(act('map',icon('map')+'Karte'),act('journal',icon('book')+'Tagebuch'))+
   '<div class="divider">Erinnerungsstücke &ensp;·&ensp; '+list.length+' / '+keepsakes.length+'</div>'+
   '<div class="pockets">'+cards+'<div class="pocket empty" aria-hidden="true"></div>'.repeat(Math.max(0,6-list.length))+'</div>'+
-  (list.length?'':paragraph('In den Taschen ist noch Platz. Sieh dich draußen nach Spuren im Heidekraut um.'))+'</section>','satchel')
+  (list.length?'':paragraph('In den Taschen ist noch Platz. Tippe bei einem Fund auf „In den Rucksack legen“, um ihn mitzunehmen.'))+'</section>','satchel')
 }
 function examine(id){
+ if(!s.packed.includes(id))return
  const [title,story,item]=notes[id]||[puzzles[id][1],puzzles[id][6],puzzles[id][7]]
  panel('item',title,item,'<div class="specimen">'+keepsake(id)+'</div>'+paragraph(story)+buttons(primary('bag','Zurück zum Rucksack'),voiceButton(id),act('journal','Tagebuch')))
 }
 function help(){
- panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
+ panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Tippe auf „In den Rucksack legen“, um einen Fund mitzunehmen. Lässt du ihn liegen, findest du ihn am Rucksacksymbol wieder. Das Tagebuch merkt sich den Ort.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
 }
 // Each still occupies one cell of a 4 × 4 filmstrip.
 const views=[
@@ -466,7 +469,7 @@ function discover(id){
  if(['alien','unicorn'].includes(id)&&frameReady()&&!seen('portrait'))story+=' Ich denke wieder an die vier Zeichen aus meinem Traum.'
  if(id==='portrait'&&meetingReady()&&!seen('reunion'))story+=' Vor dem Gartentor klirrt Porzellan.'
  let pic=id==='portrait'?'<img class="portrait" src="img/portrait.webp" alt="Pip umarmt Fionn am See">':['alien','unicorn'].includes(id)?'<img class="friend" src="img/'+id+'.webp" alt="">':''
- panel(id,'Entdeckung · '+places[s.place][0],title,pickup(id,first)+(pic||detail(id==='reunion'?'rest':id))+paragraph(story)+buttons(primary('close','Weiter'),voiceButton(id),act('journal','Tagebuch')))
+ panel(id,'Entdeckung · '+places[s.place][0],title,pickup(id)+(pic||detail(id==='reunion'?'rest':id))+paragraph(story)+buttons(leaveFind(id,'Weiter'),voiceButton(id),act('journal','Tagebuch')))
  if(first)speak(id)
  if(id==='scope')$('#aim').oninput=e=>$('.scope').style.setProperty('--shift',(-2-.75*e.target.value)+'%')
 }
@@ -513,7 +516,7 @@ function interact(id){
  if(notes[id])return discover(id)
  if(id==='frame'&&!frameReady())return
  if(id==='heart'&&done('sky')&&!seen('leaflet'))return lostPage()
- if(id==='heart'&&done(id))return gate()
+ if(id==='heart'&&done(id))return leftBehind(id)?result(id):gate()
  if(id==='shelf')return shelf(0)
  if(id==='dreams')return shelf(1)
  if(id==='continue')return readBook(study.last)
@@ -529,22 +532,21 @@ function interact(id){
  if(done(id))return result(id)
  puzzle(id)
 }
-function result(id,first=false){
+function result(id){
  if(id==='frame')return discover('portrait')
  if(id==='heart'){
-  if(s.ending)return epilogue()
   if(!seen('leaflet'))return lostPage()
-  return panel('result','Sternengrat · Das Herz des Sees',puzzles.heart[1],pickup(id,first)+detail(id)+paragraph(puzzles.heart[6])+
-   buttons(primary('gate','Zum Sternentor'),voiceButton(id),act('close','Später zurückkehren')))
+  return panel('result','Sternengrat · Das Herz des Sees',puzzles.heart[1],pickup(id)+detail(id)+paragraph(puzzles.heart[6])+
+   buttons(primary('gate',s.ending?'Zum Epilog':'Zum Sternentor'),voiceButton(id),act('close','Später zurückkehren')))
  }
  const p=puzzles[id],next=portals[id],goal=objective()
- panel('result','Rätsel gelöst',p[1],pickup(id,first)+detail(id)+paragraph(p[6])+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
- buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):primary('close','Weiter erkunden'),voiceButton(id),next?act('close','Hier bleiben'):act('map','Karte')))
+ panel('result','Rätsel gelöst',p[1],pickup(id)+detail(id)+paragraph(p[6])+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
+ buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):leaveFind(id,'Weiter erkunden'),voiceButton(id),next?act('close','Hier bleiben'):act('map','Karte')))
 }
 function win(id){
  const first=!done(id)
  if(first){s.done.push(id);s.log.push(id);delete s.boards[id];if(id==='heart')s.rainDay=s.day;tick(5);chime();markers();hud()}
- result(id,first)
+ result(id)
  if(opened==='result')speak(id)
 }
 function command(cmd){
@@ -572,6 +574,7 @@ function command(cmd){
  if(key==='choose')return decide(val)
  if(key==='ending'||key==='lastline')return epilogue(key==='lastline')
  if(studyAction(cmd))return
+ if(key==='take')return packFind(val)
  if(key==='item')return examine(val)
  if(key==='page')return journal(+val)
  if(key==='sound'){

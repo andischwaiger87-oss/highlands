@@ -1,18 +1,46 @@
-// Keepsakes are added by the discovery or puzzle itself. A replay must never
-// look like a second pickup. The satchel stays marked until the player opens it.
-let newFinds=new Set()
-function pickup(id,first){
+// Discoveries stay in the journal even if Maeve leaves the object behind.
+const newFinds=new Set()
+const leftBehind=id=>keepsakes.includes(id)&&s.log.includes(id)&&!s.packed.includes(id)
+function findPlace(id){
+ const spot=id==='portrait'?'frame':id
+ return Object.keys(spots).find(place=>spots[place].some(row=>row[4]===spot))
+}
+function leaveFind(id,next){
+ if(!leftBehind(id)||findPlace(id)!==s.place)return primary('close',next)
+ return '<button class="btn" id="leaveFind" data-do="close" data-next="'+next+'">Liegen lassen</button>'
+}
+function pickup(id){
  if(!keepsakes.includes(id))return ''
- const name=notes[id]?.[2]||puzzles[id]?.[7]
- if(!name)return ''
- if(first){
-  newFinds.add(id)
-  $('#bottom').classList.add('unpacked')
+ const name=notes[id]?.[2]||puzzles[id][7]
+ const token='<span class="token">'+keepsake(id)+'</span>'
+ const title='<strong>'+name+'</strong>'
+ if(s.packed.includes(id))return '<div class="pickup">'+token+'<span><small>Im Rucksack</small>'+title+'</span><span class="stow">'+icon('bag')+icon('check')+'</span></div>'
+ if(!leftBehind(id))return ''
+ const place=findPlace(id)
+ if(place!==s.place)return '<p class="note">'+name+' · Liegt noch vor Ort · '+places[place][0]+'</p>'
+ const contents=token+'<span>'+title+'<span class="takeLabel">In den Rucksack legen</span></span><span class="stow">'+icon('bag')+'<b aria-hidden="true">+</b></span>'
+ return '<div id="findSlot" role="status" aria-atomic="true">'+act('take-'+id,contents,'pickup take')+'</div>'
+}
+function packFind(id){
+ if(!modal.open||!leftBehind(id)||findPlace(id)!==s.place)return
+ const button=$('#findSlot [data-do="take-'+id+'"]')
+ if(!button)return
+ s.packed.push(id)
+ newFinds.add(id)
+ $('#bottom').classList.add('unpacked')
+ // Keep the rest of the open dialog intact, including ongoing narration.
+ button.className='pickup acquired'
+ button.disabled=true
+ button.querySelector('.takeLabel').textContent='In den Rucksack gelegt'
+ button.querySelector('.stow').innerHTML=icon('bag')+icon('check')
+ const leave=$('#leaveFind')
+ if(leave){
+  leave.textContent=leave.dataset.next
+  leave.classList.add('gold')
  }
- const label=first?'In den Rucksack gelegt':'Im Rucksack'
- return '<div class="pickup'+(first?' acquired':'')+'" role="status">'+
-  '<div class="token">'+keepsake(id)+'</div><div><small>'+label+'</small><strong>'+name+'</strong></div>'+
-  '<div class="stow">'+icon('bag')+icon('check')+'</div></div>'
+ save()
+ markers()
+ if(!currentVoice){tone(523.25,.25,.05);tone(783.99,.43,.045,.12)}
 }
 function menu(){
  const entry=(id,symbol,label)=>act(id,icon(symbol)+'<span>'+label+'</span>','option')

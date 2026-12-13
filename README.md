@@ -15,6 +15,7 @@ Git-Repository `andischwaiger87-oss/highlands`, Produktionsbranch `main`, Framew
 ## Steuerung
 
 - Ziele anklicken oder antippen, um hinzulaufen und sie zu untersuchen.
+- Über „In den Rucksack legen“ nimmst du einen Fund mit. Wenn du ihn liegen lässt, merkt sich das Tagebuch den Fundort und ein Rucksacksymbol markiert die Stelle. Gelöste Rätsel bleiben gelöst.
 - WASD oder Pfeiltasten bewegen Maeve in acht Richtungen. Der Gang hat acht Phasen, beim Drehen sind 16 Blickwinkel möglich. Halte die Umschalttaste zum Beschleunigen. E wählt ein nahes Ziel aus.
 - M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster oder öffnet das Menü.
 - Beschriftete goldene Wegweiser führen in andere Bereiche. Im Cottage kannst du mit dem Regler unter dem Fernrohr von der Insel zum Gipfel schwenken.

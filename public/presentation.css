@@ -7,6 +7,16 @@
 .stow{position:relative;display:grid;place-items:center;color:#ffdea0}
 .stow svg:first-child{width:33px;height:33px;stroke-width:1.25}
 .stow svg+svg{position:absolute;bottom:-4px;right:-2px;border-radius:100%;padding:3px;color:#182722;stroke-width:3;width:19px;height:19px;background:#ffe5a7}
+button.pickup{width:100%;border:1px solid #e8c67b96;border-radius:10px;text-align:left}
+button.pickup:disabled{opacity:1;cursor:default}
+.take{background:linear-gradient(115deg,#86643255,#463a266b);transition:background .2s,border-color .2s}
+.take:hover,.take:focus-visible{background:#a7804444;border-color:#ffe8ab}
+.take:active .token{scale:.93}
+.takeLabel{display:block;color:var(--gold);font:600 14px/1.35 Arial,sans-serif;margin-top:3px}
+.take .stow b{position:absolute;bottom:-4px;right:-2px;border-radius:50%;color:#182722;background:#ffe5a7;width:19px;height:19px;text-align:center;font:bold 18px/19px Arial,sans-serif}
+.marker.waiting .badge{color:var(--gold);border-color:#ffdc94;box-shadow:0 0 12px #f4bc5d66}
+.record .leftBehind{font-size:.87em;font-style:italic;clear:both}
+.leftBehind svg{width:18px;height:18px;margin-right:6px}
 .acquired{animation:findIn .52s ease-out both}
 .acquired:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 36%,#ffe8ac33,transparent 64%) 140% center/350% 100% no-repeat;animation:glintAcross 1.4s .18s both;pointer-events:none}
 .acquired .token{animation:liftFind .85s .1s both}

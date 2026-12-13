@@ -1,6 +1,6 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
 const nodes={},events={}
-const node=()=>({style:{},dataset:{},focus(){},pause(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(kind,fn){events[kind]=fn}})
+const node=()=>({style:{},dataset:{},querySelector(k){return this[k]??=node()},focus(){},pause(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(kind,fn){events[kind]=fn}})
 let data,previousSave
 function loadGame(){
 const context=vm.createContext({events,console,assert,performance:{now:()=>1},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data;if(k==='highlands.aster.1.previous')return previousSave},setItem(k,v){if(k==='highlands.aster.1')data=v;if(k==='highlands.aster.1.previous')previousSave=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
@@ -86,9 +86,20 @@ for(const id of ['bridge','boat']){
 }
 visit('glen')
 solve('dawn',orders.dawn)
-assert($('#content').innerHTML.includes('Sonnensplitter')&&$('#content').innerHTML.includes('pickup acquired'))
+assert($('#content').innerHTML.includes('Sonnensplitter')&&$('#content').innerHTML.includes('take-dawn'))
 assert.equal(keepsakes.length,19)
-for(const id of keepsakes)assert(pickup(id,false).includes('Im Rucksack'))
+assert.equal(s.packed.length,0)
+assert.equal(readProgress(localStorage.getItem(key)).packed.length,0)
+assert(!readProgress(JSON.stringify({...s,packed:['owl']})))
+assert(!readProgress(JSON.stringify({...s,packed:['dawn','dawn']})))
+command('close');command('take-dawn');assert(!s.packed.length)
+inventory();assert(!$('#content').innerHTML.includes('item-dawn'))
+journal();assert($('#content').innerHTML.includes('Liegt noch vor Ort · Glen Aster'))
+interact('dawn');assert.equal(opened,'result')
+command('take-dawn');command('take-dawn')
+assert.deepEqual(s.packed,['dawn'])
+assert.deepEqual(readProgress(localStorage.getItem(key)).packed,['dawn'])
+assert(pickup('dawn').includes('Im Rucksack'))
 menu();assert.equal(modal.className,'pauseMenu')
 command('replay');assert(openingActive);finishOpening();finishOpening();assert(!openingActive)
 
@@ -136,6 +147,8 @@ assert.equal(s.done.length,14)
 assert.equal(objective()[0],'gate')
 command('gate');assert.equal(opened,'gate')
 command('consider-stay');command('close');assert(!s.ending)
+interact('heart');assert.equal(opened,'result')
+command('take-heart');assert(s.packed.includes('heart'))
 interact('heart');assert.equal(opened,'gate')
 const thresholdState=JSON.stringify(s)
 for(const v of ['stay','beyond']){
@@ -172,9 +185,19 @@ assert.equal(s.log.length,s.seen.length+s.done.length)
 const items=s.log.filter(id=>notes[id]?.[2]||puzzles[id]?.[7])
 assert.deepEqual(items.sort(),keepsakes.slice().sort())
 for(const id of items){
- assert($('#content').innerHTML.includes('item-'+id))
+ if(!s.packed.includes(id)){
+  assert(!$('#content').innerHTML.includes('item-'+id))
+  visit(findPlace(id))
+  interact(id==='portrait'?'frame':id)
+  assert($('#content').innerHTML.includes('take-'+id),id)
+  command('take-'+id)
+  inventory()
+ }
+ assert($('#content').innerHTML.includes('item-'+id),id)
  command('item-'+id);assert(!$('#content').innerHTML.includes('undefined'));command('bag')
 }
+assert.equal(s.packed.length,19)
+console.log('All 19 keepsakes can be collected manually on return')
 for(let n=0;n<s.log.length/2;n++){
  command('page-'+n)
  for(const id of s.log.slice().reverse().slice(n*2,n*2+2))assert($('#content').innerHTML.includes(notes[id]?.[0]||puzzles[id][1]))
@@ -284,12 +307,13 @@ assert(saved.mirrored[5]&&saved.visible[5])
 // Simulate an existing player at the old end, with an uncovered portrait,
 // a missing page, and a position now inside the armchair.
 const legacy={...saved,place:'library',position:[26,84]}
-for(const k of ['ending','knewPip','sharedTea'])delete legacy[k]
+for(const k of ['ending','knewPip','sharedTea','packed'])delete legacy[k]
 for(const k of ['seen','done','log'])legacy[k]=legacy[k].filter(id=>!['leaflet','frame'].includes(id))
 data=JSON.stringify(legacy)
 vm.runInContext(`
 assert.equal(y,96);assert.equal(x,26)
 assert(seen('portrait')&&done('frame'))
+assert.equal(s.packed.length,19)
 assert.equal(objective()[0],'leaflet')
 scene('summit');interact('heart');assert.equal(opened,'lostpage')
 command('travel-library');interact('shelf');command('read-3');command('leaflet')
@@ -303,7 +327,7 @@ assert.equal(s.ending,'stay')
 assert.equal(s.log.filter(id=>id==='frame').length,1)
 interact('heart');assert.equal(opened,'ending')
 command('choose-beyond');assert.equal(s.ending,'stay')
-command('restart');assert(!frameReady()&&!s.ending&&!seen('portrait'))
+command('restart');assert.equal(s.packed.length,0);assert(!frameReady()&&!s.ending&&!seen('portrait'))
 `,loadGame())
 console.log('Save migration, confirmed endings, input recovery and indoor routes OK')
 vm.runInContext(`
@@ -329,8 +353,11 @@ sourceTrack='custom';$('#music').volume=0
 for(let i=0;i<100;i++)musicMix(.05)
 assert(Math.abs($('#music').volume-.095*.43*.3)<.001)
 command('say-intro');assert(!currentVoice)
-discover('deer');assert.equal(currentVoice.id,'deer')
-assert($('#content').innerHTML.includes('In den Rucksack gelegt')&&newFinds.has('deer'))
+scene('glen');discover('deer');assert.equal(currentVoice.id,'deer')
+assert($('#content').innerHTML.includes('In den Rucksack legen')&&!newFinds.has('deer'))
+command('take-deer')
+assert.equal(currentVoice.id,'deer');assert(newFinds.has('deer'))
+assert(s.packed.includes('deer'))
 clips.at(-1).onended();assert(!currentVoice)
 discover('deer');assert(!currentVoice)
 assert($('#content').innerHTML.includes('say-deer'))
