@@ -3,7 +3,7 @@ const nodes={},events={}
 const node=()=>({style:{},dataset:{},focus(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(kind,fn){events[kind]=fn}})
 let data
 function loadGame(){
-const context=vm.createContext({events,console,assert,window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
+const context=vm.createContext({events,console,assert,performance:{},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
 for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 return context
 }
@@ -197,6 +197,25 @@ events.keydown({...down,repeat:true})
 for(let f=0;target&&f<200;f++)frame(previous+16)
 assert.equal(s.place,'shore')
 s=JSON.parse(testState);scene('house')
+// No click event after pointerup and no animation frames during a slow
+// transition. The movement timer must still deliver exactly one interaction.
+let nextCheck
+const nativeTimer=setTimeout
+setTimeout=(fn)=>{if(fn.name==='check')nextCheck=fn}
+performance.now=()=>previous+300
+const markerNode={dataset:{spot:'1'}}
+const press={...pointer,target:{closest:q=>q==='[data-spot]'?markerNode:null}}
+events.pointerdown(press)
+events.pointerup({...pointer,clientX:pointer.clientX+6})
+const walk=target
+assert.equal(walk.spot[4],'scope')
+events.click({detail:1,target:press.target});assert.equal(target,walk)
+for(let i=0;i<15&&target;i++)nextCheck()
+assert.equal(opened,'scope')
+closePanel()
+events.pointerdown(press);events.pointercancel(press);events.pointerup(press)
+assert(!target)
+setTimeout=nativeTimer
 
 const player=$('#music')
 player.pause=()=>player.paused=true;player.play=()=>{player.paused=false;return Promise.resolve()}

@@ -128,7 +128,7 @@ function duet(){
  tone(784,1.1,.047,1.48);tone(987.76,1.3,.037,1.91)
 }
 const chime=()=>[392,493.88,587.33,783.99].forEach((f,i)=>tone(f,1.4,.15,i*.135))
-document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;musicMix(0);releaseInput();previous=performance.now()})
+document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;musicMix(0);releaseInput();previous=performance.now();if(target&&!document.hidden)ensureWalking(target)})
 window.addEventListener('pointerdown',startSound)
 function time(){
  let m=Math.floor(s.min)%1440
@@ -233,8 +233,20 @@ function go(a,b,spot){
  held={}
  const [u,v]=onGround(a,b)
  target={a:u,b:v,spot}
+ proximity()
+ ensureWalking(target)
  const dest=$('#destination')
  dest.style.left=pct(target.a);dest.style.top=pct(target.b);dest.className='';void dest.offsetWidth;dest.className='go'
+}
+// Some browsers suspend animation frames while compositing a panorama
+// transition. Keep the pending walk alive without scheduling a second RAF.
+function ensureWalking(walk){
+ setTimeout(function check(){
+  if(target!==walk||modal.open||building||document.hidden)return
+  const now=performance.now()
+  if(now-previous>215)update(now)
+  if(target===walk)setTimeout(check,160)
+ },250)
 }
 function approach(i){
  const spot=spots[s.place][i]
@@ -315,8 +327,13 @@ function advance(dt){
  return moving
 }
 function frame(ms){
+ requestAnimationFrame(frame)
+ update(ms)
+}
+function update(ms){
+ if(ms<=previous)return
  const elapsed=(ms-previous)/1000
- previous=ms;requestAnimationFrame(frame)
+ previous=ms
  if(document.hidden)return
  const dt=clamp(elapsed,0,target ? .6 : .14)
  musicMix(dt)
@@ -684,27 +701,33 @@ function validLatin(a){
  })
 }
 
+// Use the original pressed marker even if the camera or its label moves
+// before release. Native click remains available for keyboard and AT.
+let activated=null
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-do]')
  if(button){command(button.dataset.do);return}
  const point=e.target.closest('[data-spot]')
- if(point)return approach(+point.dataset.spot)
+ if(point){
+  if(e.detail&&point===activated)return
+  return approach(+point.dataset.spot)
+ }
  if(e.target.closest('#action'))nearest()
  if(e.target===modal)command('close')
 })
 modal.addEventListener('cancel',e=>{e.preventDefault();command('close')})
 world.addEventListener('pointerdown',e=>{
  if(e.isPrimary===false||e.button!==0)return
- releaseInput()
- if(e.target.closest('button'))return
- let item=building?e.target.closest('[data-item]'):null
- drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,pan,item,pos:item?s.objects[+item.dataset.item].slice():null}
+ releaseInput();activated=null
+ const marker=e.target.closest('[data-spot]')
+ const item=building?e.target.closest('[data-item]'):null
+ drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,marker,place:s.place,pan,item,pos:item?s.objects[+item.dataset.item].slice():null}
  if(item){
   selectedPiece=+item.dataset.item
   $$('#decor [data-item]').forEach(el=>el.classList.toggle('selected',el===item))
   showTools()
  }
- world.setPointerCapture(e.pointerId)
+ if(world.setPointerCapture)world.setPointerCapture(e.pointerId)
 })
 world.addEventListener('pointermove',e=>{
  if(!drag||drag.pointer!==e.pointerId)return
@@ -714,12 +737,18 @@ world.addEventListener('pointermove',e=>{
   const margin=clamp(drag.item.getBoundingClientRect().width/w*46,4,36)
   let a=clamp(drag.pos[0]+100*dx/w,margin,100-margin),b=clamp(drag.pos[1]+100*dy/h,71,i===4?91:97)
   s.objects[i]=[a,b];drag.item.style.left=pct(a);drag.item.style.top=pct(b)
- }else if(w>innerWidth)pan=clamp(drag.pan-dx,0,w-innerWidth)
+ }else if(w>innerWidth&&(!drag.marker||Math.abs(dx)>12))pan=clamp(drag.pan-dx,0,w-innerWidth)
 })
 world.addEventListener('pointerup',e=>{
  if(!drag||drag.pointer!==e.pointerId)return
+ const tap=drag
+ drag=null
+ if(tap.place!==s.place||modal.open)return
  if(building){save();furnish()}
- else if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<8){
+ else if(tap.marker){
+  activated=tap.marker
+  if(Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<=14)approach(+tap.marker.dataset.spot)
+ }else if(Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<10){
   let a=(e.clientX+pan)/w*100,b=(e.clientY+panY)/h*100
   let i=spots[s.place].findIndex(([u,v,img,label,id],index)=>{
    if(!available(spots[s.place][index]))return false
@@ -728,7 +757,6 @@ world.addEventListener('pointerup',e=>{
   })
   if(i>=0)approach(i);else go(a,b)
  }
- drag=null
 })
 function releaseInput(){
  held={}
