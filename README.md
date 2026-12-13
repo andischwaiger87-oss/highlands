@@ -28,9 +28,11 @@ Der Spielstand liegt nur in diesem Browser auf diesem Gerät. Beim Löschen der 
 
 ## Umfang und Tests
 
-Die Welt besteht aus acht begehbaren 2,5D-Szenen mit 15 Rätseln, 19 Entdeckungen, zeitweise sichtbaren Spuren und zwei verborgenen Helfern. Nach dem Finale bleibt die Welt zugänglich. Die optionale Einrichtung, besuchte Orte, Funde und laufende Rätsel werden im lokalen Browser gespeichert.
+Die Welt besteht aus acht begehbaren 2,5D-Szenen mit 16 Rätseln, 20 Entdeckungen, zeitweise sichtbaren Spuren und zwei verborgenen Helfern. Am Sternentor kannst du deine Wahl aufschieben. Erst die Bestätigung legt das Ende für diesen Spielstand fest. Der gewählte Epilog lässt sich im Tagebuch erneut lesen. Nach dem Finale bleibt die Welt zugänglich. Die optionale Einrichtung, besuchte Orte, Funde und laufende Rätsel werden im lokalen Browser gespeichert.
 
-`node test.cjs` prüft die Spiellogik einschließlich der Rätsellösungen und Gebietssperren mit einem simulierten DOM. Achtung, die Testdatei enthält Spoiler.
+Bereits gefundene Bilder bleiben erhalten. Auch wer den See früher schon wiederhergestellt hat, kann der neuen Spur im Tagebuch folgen.
+
+`node test.cjs` prüft Rätsel, Gebietssperren, beide Ausgänge, ältere Spielstände, unterbrochene Eingaben und Gehbereiche mit einem simulierten DOM. Achtung, die Testdatei enthält Spoiler.
 
 ## Literatur und Musik
 

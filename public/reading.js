@@ -36,13 +36,13 @@ function readBook(id){
  const index=Math.floor(id/6)
  if(shelfIndex!==5)shelfIndex=index
  const left='<section>'+cover(id)+buttons(act('mark-'+id,study.marks.includes(id)?'Lesezeichen entfernen':'Lesezeichen setzen'),act('shelf','Zum Regal'))+'</section>'
- const right='<section>'+tag(shelves[index]+' · '+genre)+'<h1>'+title+'</h1><article>'+body.split('\n\n').map(paragraph).join('')+'</article><blockquote>'+prompt+'</blockquote>'+buttons(primary('draft-'+id,icon('pen')+'Schreiben'),act('read-'+((id+1)%30),'Nächster Text ›'))+'</section>'
+ const right='<section>'+tag(shelves[index]+' · '+genre)+'<h1>'+title+'</h1><article>'+body.split('\n\n').map(paragraph).join('')+'</article><blockquote>'+prompt+'</blockquote>'+buttons(id===3&&canReadLeaf()?primary('leaflet',seen('leaflet')?'Traumblatt ansehen':'Gefaltetes Blatt öffnen'):'',act('draft-'+id,icon('pen')+'Schreiben'),act('read-'+((id+1)%30),'Nächster Text ›'))+'</section>'
  panel('read','','',left+right,'folio reading')
 }
 function drafts(){
  const ids=Object.keys(study.drafts).filter(id=>study.drafts[id]?.trim())
  const menu=tag('Loch Aster · Tag '+s.day)+'<h1>Maeves Schreibbuch</h1>'+paragraph('Meine Geschichten beginnen oft mit einer einzigen Zeile. Manchmal schreibe ich nur auf, was ich vor dem Aufwachen noch gesehen habe.')+
-  '<div class="paperlinks">'+act('draft-free',icon('pen')+'Freie Notiz')+act('draft-dream',icon('moon')+'Traumtagebuch')+act('shelf',icon('book')+'Zum Bücherregal')+'</div>'
+  '<div class="paperlinks">'+(canReadLeaf()?act('read-3',icon('book')+'Die Tür im Regen'):'')+act('draft-free',icon('pen')+'Freie Notiz')+act('draft-dream',icon('moon')+'Traumtagebuch')+act('shelf',icon('book')+'Zum Bücherregal')+'</div>'
  const list=ids.map(id=>act('draft-'+id,draftTitle(id)+'<span>›</span>','leaflink')).join('')
  const pages=tag('Eigene Texte · '+ids.length)+'<h2>Meine Seiten</h2>'+(list?'<div class="saved-list">'+list+'</div>'+buttons(act('export','Alle Texte herunterladen')):'<blockquote>Der Regen lässt nach. Auf dem Fenstersims liegen zwei Federn, eine weiße und eine, die ich nur im Dunkeln sehen kann …</blockquote>'+paragraph('Schreibe die erste Zeile in deine freie Notiz oder antworte auf eine Frage aus einem Buch.'))+'<p class="fine">Nur in diesem Browser gespeichert. Eigene Texte bleiben bei einem neuen Spiel erhalten.</p>'
  panel('write','','','<section>'+menu+'</section><section>'+pages+'</section>','folio')

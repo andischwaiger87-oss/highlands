@@ -198,5 +198,26 @@ function animateScene(t,id){
  if(['wood','glen','shore'].includes(id)){sunbeams(t,id);drift(t,id);wings(t,id)}
  if(id==='wood'||id==='cave')falls(t,id)
  if(id==='isle'||id==='summit')northernLights(t,id)
+ if(id==='isle'&&done('tower'))crescent(t)
  companions(t,id)
+}
+
+// A brief pass above the island after finding the lens. One short and one
+// long light repeat the signal from the cottage telescope.
+function crescent(t){
+ const a=phase(t/36)*36
+ if(a>9)return
+ const k=a/9
+ const X=w*(.91-.33*k),Y=h*(.12+.053*sin(PI*k)-.18*k**8)
+ const flash=(a>3&&a<3.22)||(a>3.74&&a<4.64)
+ const r=h*.018
+ ctx.save()
+ ctx.translate(X,Y);ctx.rotate(.2-.36*k)
+ ctx.globalAlpha=Math.min(1,a,9-a)
+ ctx.beginPath();ctx.moveTo(-r,0)
+ ctx.quadraticCurveTo(0,r*.17,r,-r*.55)
+ ctx.quadraticCurveTo(0,r*.88,-r,0)
+ ctx.fillStyle='#cedef3';ctx.fill()
+ if(flash)glow(0,r*.13,r*1.7,r*1.7,'#88fff9',.85)
+ ctx.restore()
 }

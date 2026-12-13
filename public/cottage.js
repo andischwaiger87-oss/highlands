@@ -54,7 +54,7 @@ function edit(enabled){
   '<div id="catalog">'+furniture.map(([label],i)=>act('pick-'+i,furnitureArt(i)+'<small>'+label+'</small>','sample')).join('')+'</div><div class="inline" id="tools"></div>'
   showTools()
  }
- if(!enabled)save(true)
+ if(!enabled){projectPosition();position();save(true)}
  furnish()
 }
 function adjustRoom(key,val){

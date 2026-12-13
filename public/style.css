@@ -375,3 +375,43 @@ dialog #receipt,.edit #receipt{top:auto;bottom:calc(10px + env(safe-area-inset-b
 .night-copy span{font:15px Georgia;letter-spacing:.13em;color:var(--gold)}
 .night-copy h1{font-style:italic;margin:12px 0 24px}
 @media(prefers-reduced-motion:reduce){.night-view:before,.stars,.hearth i{display:none}.sunrise{opacity:1}}
+
+/* The loose sheet and the two views from the threshold */
+.oldleaf section{font-size:.92em}
+.oldleaf .signature{text-align:right;font:italic 1.4em Georgia;margin-right:12%}
+#modal.threshold{width:min(95vw,960px);max-width:95vw;background:#101b22;border:1px solid #d5b68496;box-shadow:0 20px 100px #020508cc}
+.threshold::backdrop{background:#030d16d9}
+.threshold #content{padding:0;text-align:center}
+.threshold section{padding:0 clamp(16px,4vw,70px) 25px;position:relative}
+.threshold .eyebrow,.threshold .row{justify-content:center}
+.threshold .eyebrow:after{display:none}
+.threshold h1{margin:0 auto 13px;text-wrap:balance}
+.threshold p{max-width:670px;margin:0 auto;white-space:pre-line;font:clamp(16px,1.42vw,19px)/1.44 Georgia,serif;text-wrap:pretty}
+.threshold .fine{font:14px/1.5 Arial,sans-serif;margin:12px auto;color:#ead6b1}
+.threshold .alternatives .btn{flex:1;min-width:min(100%,240px);padding:14px;color:#ffe4ae;background:#1a3039;font:18px Georgia}
+.threshold .alternatives .btn:hover{background:#2c494d}
+.threshold .later{font:italic 16px Georgia;color:#e5cc98;padding:14px 20px 0}
+.vista{position:relative;overflow:hidden;width:100%;height:min(51vh,51vw,490px);background:#101b22;margin-bottom:12px}
+.vista img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;animation:arrive 2.8s ease-out}
+.vista:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 75%,#101b22)}
+.vista i{position:absolute;left:52%;top:23%;border-radius:50%;box-shadow:0 0 30px 12px #fff3a7;animation:beacon 3.8s infinite}
+.vista.stay i{left:62%;top:78%;box-shadow:0 0 15px 3px cyan}
+.vista.beyond i{left:84%;top:41%;box-shadow:0 0 27px 8px #fff7c0}
+@keyframes arrive{from{opacity:.55;transform:scale(1.035)}}
+@keyframes beacon{0%,14%,20%,65%,100%{opacity:0}7%,32%,44%{opacity:.9}}
+@media(max-height:640px) and (orientation:landscape){
+ .threshold #content{display:grid;grid-template-columns:42% 1fr}
+ .threshold section{padding:22px}
+ .vista{margin:0;height:100%;min-height:270px;position:relative}
+ .vista img{position:absolute;inset:0}
+ .vista i{display:none}
+}
+.wood-frame{background:url(img/house.webp) 10% 12%/540% auto}
+.marker.approaching .badge{outline:2px solid #ffdc8d;outline-offset:6px;box-shadow:0 0 25px 4px #ffdf71a8;color:#ffe7a4}
+.marker.approaching small{opacity:1}
+#destination{z-index:1100}
+.marker .badge{pointer-events:none}
+.reread{margin:12px auto;color:var(--gold);cursor:pointer}
+.reread p{margin:7px auto;font-style:italic}
+.reread[open] p:first-of-type{animation:ink 3s both}
+@keyframes ink{0%,55%{opacity:1}100%{opacity:.42;filter:blur(.6px)}}

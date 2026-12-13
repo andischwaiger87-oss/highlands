@@ -1,9 +1,13 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
-const nodes={}
-const node=()=>({style:{},dataset:{},focus(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(){}})
+const nodes={},events={}
+const node=()=>({style:{},dataset:{},focus(){},append(){},classList:{add(){},remove(){},toggle(){}},innerHTML:'',animate(){},getContext(){return new Proxy({},{get:(_,key)=>()=>({addColorStop(){}})})},showModal(){this.open=true},close(){this.open=false},addEventListener(kind,fn){events[kind]=fn}})
 let data
-const context=vm.createContext({console,assert,window:{addEventListener(){}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(){}},localStorage:{getItem(){return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(){}})
-for(const f of ['story','books','reading','atmosphere','movement','cottage','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+function loadGame(){
+const context=vm.createContext({events,console,assert,window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data},setItem(k,v){if(k==='highlands.aster.1')data=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
+for(const f of ['story','books','reading','atmosphere','ground','movement','cottage','threshold','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+return context
+}
+const context=loadGame()
 vm.runInContext(`
 function solve(id,moves,verify=false){
  closePanel();let spot=spots[s.place].findIndex(row=>row[4]===id);assert(spot>=0,id);approach(spot)
@@ -70,7 +74,12 @@ assert.equal(JSON.parse(localStorage.getItem(key)).day,2)
 command('wake');command('wake');assert.equal(s.day,2);assert.equal(s.min,480);assert(!modal.open)
 command('reset');assert($('#content').innerHTML.includes('Spielstand löschen'));command('menu');closePanel()
 visit('house');interact('build');command('chair');command('toggle-2');command('finish');assert.equal(s.chair,1)
-interact('portrait');assert(seen('portrait'));closePanel()
+const frameSpot=spots.house.findIndex(r=>r[4]==='frame')
+assert(!available(spots.house[frameSpot]))
+approach(frameSpot);assert(!target)
+interact('frame');interact('portrait');command('picture')
+assert(!seen('portrait')&&!modal.open)
+assert(!canReadLeaf())
 assert.equal(s.objects.length,14);assert(!s.visible[2]);assert.equal(s.visible[5],0)
 interact('build')
 for(let i=5;i<14;i++){command('pick-'+i);assert(s.visible[i]);assert($('#decor').innerHTML.includes('data-item="'+i+'"'))}
@@ -82,17 +91,42 @@ interact('scope');assert($('#content').innerHTML.includes('Fernrohr schwenken'))
 solve('desk',[0,0,0,0,0,0,1,1,1,1,2,2,2],true)
 visit('shore');solve('bridge',[1,3,0,1,2,3,1]);visit('wood')
 solve('circle',[0,3,5,6,9,11,14])
-solve('spiral',[0,1,1,2,2,2],true)
+assert.equal(objective()[0],'leaflet')
+visit('library');interact('shelf');command('read-3')
+assert($('#content').innerHTML.includes('Gefaltetes Blatt'))
+command('leaflet');assert(seen('leaflet'));assert(!frameReady())
+visit('wood');solve('spiral',[0,1,1,2,2,2],true)
 interact('unicorn');assert(seen('unicorn'))
 visit('shore');solve('boat',[0,2,4,2,0,2]);visit('isle')
 solve('tower',latin.flat().flatMap((n,i)=>Array(n).fill(i)),true)
 solve('dial',[0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],true)
 solve('arch',orders.arch)
-visit('cave');interact('alien');assert(seen('alien'));visit('glen');assert($('#people').innerHTML.includes('Pip'));interact('reunion');assert(seen('reunion'));visit('cave');solve('pool',echo.slice().reverse())
+visit('cave');interact('alien');assert(seen('alien'));visit('glen')
+assert(!$('#people').innerHTML.includes('Pip'));assert(!meetingReady())
+visit('house');assert(frameReady());solve('frame',orders.frame);assert(seen('portrait'));assert(meetingReady())
+visit('glen');assert($('#people').innerHTML.includes('Pip'));interact('reunion');assert(seen('reunion'));visit('cave');solve('pool',echo.slice().reverse())
 solve('door',[0,0,1,1,1,1,2,3,3,3,4,4,4],true)
 visit('summit');solve('sky',[0,4,6,8,10,11,12,13,14,16,18,20,24],true)
 solve('heart',orders.heart)
-assert.equal(s.done.length,13)
+assert.equal(s.done.length,14)
+assert.equal(objective()[0],'gate')
+command('gate');assert.equal(opened,'gate')
+command('consider-stay');command('close');assert(!s.ending)
+interact('heart');assert.equal(opened,'gate')
+const thresholdState=JSON.stringify(s)
+for(const v of ['stay','beyond']){
+ s=JSON.parse(thresholdState)
+ if(v==='stay')s.seen=['leaflet'] // the choice is independent of the hidden storyline
+ gate();command('choose-'+v);assert(!s.ending)
+ command('consider-'+v);assert(!s.ending)
+ command('choose-'+v);assert.equal(s.ending,v)
+ assert.equal(JSON.parse(localStorage.getItem(key)).ending,v)
+ assert(!objective());assert($('#content').innerHTML.includes('img/'+v+'.webp'))
+ command('lastline');assert.equal(opened,'lastline')
+ command('close');journal();assert($('#content').innerHTML.includes('Epilog lesen'))
+ command('ending');assert.equal(opened,'ending');closePanel()
+}
+
 visit('isle')
 solve('knight',[1,8,19,22,15,6,3,14,23,16,5,2,9,18,21,10,7,0,11,20,17,24,13,4])
 visit('house');interact('box');command('verify');assert(!done('box'))
@@ -100,7 +134,7 @@ for(const id of ['owl','raven','deer','fox'])discover(id)
 solve('box',[5,2,7,3].flatMap((n,i)=>Array(n).fill(i)),true)
 assert.equal(s.done.length,Object.keys(puzzles).length)
 for(let key of Object.keys(notes))discover(key)
-visit('library');y=floor();position();assert.equal(hero.style.height,'54%')
+visit('library');x=44;y=84;projectPosition();position();assert.equal(hero.style.height,'55%')
 assert($('#spots').innerHTML.includes('way left-edge'));interact('shelf')
 assert.equal(new Set(volumes.flat().map((_,id)=>cover(id).split('style=')[1].split('>')[0])).size,30)
 assert(Object.keys(puzzles).every(id=>detail(id).length>0))
@@ -122,6 +156,48 @@ for(let n=0;n<s.log.length/2;n++){
  for(const id of s.log.slice().reverse().slice(n*2,n*2+2))assert($('#content').innerHTML.includes(notes[id]?.[0]||puzzles[id][1]))
 }
 help();menu();map();closePanel()
+const testState=JSON.stringify(s)
+for(const place of ['library','house']){
+ visit(place)
+ if(place==='house'){
+  s.visible.fill(1);s.sizes.fill(140)
+  s.objects[7]=[68,97]
+ }
+ for(let a=5;a<=97;a++){
+  x=a;y=0;projectPosition()
+  assert(y>=backEdge(x)&&y<=99)
+  if(place==='library'&&x>=22&&x<=34)assert(y>=95)
+  if(place==='house'&&x===68)assert(y>=97)
+ }
+ for(let i=0;i<spots[place].length;i++){
+  scene(place,true)
+  const spot=spots[place][i]
+  x=i%2?17:82;y=98
+  held={w:true};approach(i)
+  for(let f=0;target&&f<240;f++){
+   frame(previous+33)
+   if(indoor())assert(y>=backEdge(x)&&y<=99)
+  }
+  assert(!target,'unreachable '+spot[4])
+  if(building)edit(false)
+  closePanel()
+ }
+}
+s=JSON.parse(testState);scene('glen')
+const pointer={isPrimary:true,pointerId:7,button:0,clientX:5,clientY:20,target:{closest:()=>null}}
+world.setPointerCapture=()=>{}
+events.pointerdown(pointer);assert(drag)
+events.lostpointercapture(pointer);assert(!drag)
+events.pointerdown(pointer);events.blur();assert(!drag)
+const down={key:'w',target:{matches:()=>false},preventDefault(){}}
+events.keydown(down);assert(held.w)
+events.click({target:{closest:q=>q==='[data-spot]'?{dataset:{spot:'1'}}:null}})
+assert(!held.w&&target)
+events.keydown({...down,repeat:true})
+for(let f=0;target&&f<200;f++)frame(previous+16)
+assert.equal(s.place,'shore')
+s=JSON.parse(testState);scene('house')
+
 const player=$('#music')
 player.pause=()=>player.paused=true;player.play=()=>{player.paused=false;return Promise.resolve()}
 sourceTrack='test'
@@ -136,8 +212,34 @@ assert.equal(s.seen.length,Object.keys(notes).length)
 console.log(s.done.length,'puzzles,',s.visited.length,'places,',s.seen.length,'discoveries')
 `,context)
 const saved=JSON.parse(data)
-assert.equal(saved.done.length,15)
+assert.equal(saved.done.length,16)
 assert.equal(saved.chair,1)
 
 assert.equal(saved.sizes[5],90)
 assert(saved.mirrored[5]&&saved.visible[5])
+
+// Simulate an existing player at the old end, with an uncovered portrait,
+// a missing page, and a position now inside the armchair.
+const legacy={...saved,place:'library',position:[26,84]}
+for(const k of ['ending','knewPip','sharedTea'])delete legacy[k]
+for(const k of ['seen','done','log'])legacy[k]=legacy[k].filter(id=>!['leaflet','frame'].includes(id))
+data=JSON.stringify(legacy)
+vm.runInContext(`
+assert.equal(y,96);assert.equal(x,26)
+assert(seen('portrait')&&done('frame'))
+assert.equal(objective()[0],'leaflet')
+scene('summit');interact('heart');assert.equal(opened,'lostpage')
+command('travel-library');interact('shelf');command('read-3');command('leaflet')
+assert.equal(objective()[0],'gate')
+scene('summit');interact('heart');assert.equal(opened,'gate')
+command('consider-stay');command('choose-stay')
+assert.equal(s.ending,'stay')
+`,loadGame())
+vm.runInContext(`
+assert.equal(s.ending,'stay')
+assert.equal(s.log.filter(id=>id==='frame').length,1)
+interact('heart');assert.equal(opened,'ending')
+command('choose-beyond');assert.equal(s.ending,'stay')
+command('restart');assert(!frameReady()&&!s.ending&&!seen('portrait'))
+`,loadGame())
+console.log('Save migration, confirmed endings, input recovery and indoor routes OK')

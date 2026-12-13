@@ -118,7 +118,7 @@ function walkFrame(dt,render=true){
   return false
  }
  let ox=x,oy=y
- x=clamp(x+vx*dt,6,94);y=clamp(y+vy*dt,floor(),108)
+ ;[x,y]=onGround(x+vx*dt,y+vy*dt)
  const distance=Math.hypot(x-ox,y-oy)
  if(distance<.0005||!dt){
   if(!length)gait.vx=gait.vy=0

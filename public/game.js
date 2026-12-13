@@ -88,7 +88,7 @@ function saveSummary(){
  const at=new Date(savedAt).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
  return 'Automatisch gespeichert um '+at+' Uhr. Dein Fortschritt bleibt in diesem Browser auf diesem Gerät. Du musst nichts manuell sichern.'
 }
-const done=id=>s.done.includes(id),seen=id=>s.seen.includes(id),objective=()=>route.find(([id])=>!done(id))
+const done=id=>s.done.includes(id),seen=id=>s.seen.includes(id),objective=nextGoal
 const accessible=id=>({glen:true,house:true,library:true,shore:true,wood:done('bridge'),isle:done('boat'),cave:done('spiral'),summit:done('door')})[id]
 const clamp=(v,l,r)=>Math.max(l,Math.min(v,r))
 const pct=v=>v+'%'
@@ -128,7 +128,7 @@ function duet(){
  tone(784,1.1,.047,1.48);tone(987.76,1.3,.037,1.91)
 }
 const chime=()=>[392,493.88,587.33,783.99].forEach((f,i)=>tone(f,1.4,.15,i*.135))
-document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;musicMix(0);held={};previous=performance.now()})
+document.addEventListener('visibilitychange',()=>{if(audio)master.gain.value=document.hidden||!s.sound?0:.45;$('#music').muted=document.hidden||!s.sound;musicMix(0);releaseInput();previous=performance.now()})
 window.addEventListener('pointerdown',startSound)
 function time(){
  let m=Math.floor(s.min)%1440
@@ -145,7 +145,7 @@ function hud(){
  $('#top').innerHTML=navBtn('sound',s.sound?'Ton ausschalten':'Ton einschalten',s.sound?'sound':'mute')+(document.fullscreenEnabled?navBtn('full','Vollbild','full'):'')+navBtn('menu','Menü','menu')
  $('#bottom').innerHTML=navBtn('map','Karte','map',true)+navBtn('journal','Tagebuch','book',true)+navBtn('bag','Rucksack','bag',true)
  const obj=objective()
- $('#quest').innerHTML=tag(icon('goal')+(done('heart')?'Freie Erkundung':'Aktuelles Ziel'))+(obj?obj[1]:'Erkunde das Tal')
+ $('#quest').innerHTML=tag(icon('goal')+(s.ending?'Freie Erkundung':'Aktuelles Ziel'))+(obj?obj[1]:'Erkunde das Tal')
  $('#quest').dataset.do='journal'
 }
 const together=()=>seen('unicorn')&&seen('alien')
@@ -160,36 +160,48 @@ function scheduleTrace(){
    const el=$('.trace')
    if(el)el.hidden=!glimpse
    if(glimpse)duet()
+   proximity()
   }
   scheduleTrace()
  },glimpse?12500:7500+Math.random()*16000)
 }
-function available(sp){return sp[4]==='reunion'?together():(sp[5]!==2||glimpse||seen(sp[4]))}
+function available(sp){
+ const id=sp[4]
+ if(id==='frame')return frameReady()
+ if(id==='reunion')return meetingReady()
+ if(id==='unicorn')return done('circle')||seen(id)
+ if(id==='alien')return done('tower')||seen(id)
+ return sp[5]!==2||glimpse||seen(id)
+}
 function friendsAtHome(){
  return '<img src="img/unicorn.webp" alt="Fionn" style="height:25%;left:33%;top:71%"><img src="img/alien.webp" alt="Pip" style="height:13%;left:39%;top:71%">'
 }
 function markers(){
  near=null;$('#action').innerHTML='';$('#keys').hidden=false
  $('#spots').innerHTML=spots[s.place].map(([a,b,img,title,id,secret],i)=>{
-  let main=objective()?.[0]===id
+  const threshold=id==='heart'&&done(id)
+  if(threshold){title=s.ending?'Epilog':'Sternentor';img='star'}
+  if(id==='shelf'&&objective()?.[0]==='leaflet')title='Bücherregal · Klarträumen'
+  const main=objective()?.[0]===(threshold?'gate':id==='shelf'?'leaflet':id)
   const destination=id[0]==='@'?id.slice(1):portals[id]
   const passage=destination&&(id[0]==='@'||done(id)||(id==='falls'&&done('spiral')))
   const label=passage&&id[0]!=='@'?places[destination][0]:title
   const cls=passage?'way '+(a<14?'left-edge':a>84?'right-edge':''):main?'primary':secret&&!seen(id)&&!done(id)?'secret':''
-  const symbol=passage?(img==='back'?'back':id==='boat'?'boat':id==='@house'?'house':'exit'):done(id)?'check':img
+  const symbol=passage?(img==='back'?'back':id==='boat'?'boat':id==='@house'?'house':'exit'):done(id)&&!threshold?'check':img
   return '<button '+(!available(spots[s.place][i])?'hidden ':'')+'aria-label="'+label+'" data-spot="'+i+'" style="left:'+pct(a)+';top:'+pct(b)+'" class="marker '+(secret===2?'trace ':'')+cls+'"><span class="badge">'+icon(symbol)+'</span><small>'+label+(passage?' ›':'')+'</small></button>'
  }).join('')
  let friend=s.place==='wood'?'unicorn':s.place==='cave'?'alien':''
- $('#people').innerHTML=s.place==='glen'&&together()?friendsAtHome():friend&&seen(friend)?'<img alt="'+notes[friend][0]+'" src="img/'+friend+'.webp" style="'+(friend==='alien'?'height:25%;left:29%;top:74%':'height:34%;left:22%;top:77%')+'">':''
+ $('#people').innerHTML=s.place==='glen'&&meetingReady()?friendsAtHome():friend&&seen(friend)?'<img alt="'+notes[friend][0]+'" src="img/'+friend+'.webp" style="'+(friend==='alien'?'height:25%;left:29%;top:74%':'height:34%;left:22%;top:77%')+'">':''
 }
 const floor=()=>({glen:63,house:79,library:84,shore:71,wood:67,isle:67,cave:70,summit:72})[s.place]
 function scene(id,initial=false){
  if(!accessible(id)){toast(places[id][4]);return}
- closePanel();target=null;held={};s.place=id
+ closePanel();target=null;releaseInput();s.place=id
  if(!s.visited.includes(id))s.visited.push(id)
  if(!initial){s.min+=9;if(s.min>=1440){s.day++;s.min%=1440}}
- if(id==='house')for(const name of ['library','item0','item1','item2','portrait'])new Image().src='img/'+name+'.webp'
- x=49;y=id==='house'?99:108
+ if(id==='summit')new Image().src='img/gate.webp'
+ if(id==='house')for(const name of ['library','item0','item1','item2'])new Image().src='img/'+name+'.webp'
+ x=49;y=indoor()?98:108
  if(initial&&s.position?.length===2&&s.position.every(Number.isFinite)){
   x=clamp(s.position[0],6,94);y=clamp(s.position[1],floor(),108)
  }
@@ -205,43 +217,57 @@ function resize(){
  if(ratio>1.91)h=Math.min(innerHeight*1.14,w/1.91)
  world.style.width=w+'px';world.style.height=h+'px'
  resizeAir()
+ projectPosition()
  pan=clamp(w*x/100-innerWidth*.5,0,w-innerWidth)
- panY=(h-innerHeight)*.43;position()
+ panY=(h-innerHeight)*(indoor()?1:.43);position()
 }
 function position(){
  world.style.transform='translate3d('+-pan+'px,'+-panY+'px,0)'
  hero.style.left=pct(x);hero.style.top=pct(y)
- let size=s.place==='library'?54+(y-84)*.40:s.place==='house'?49+(y-79)*.52:17+(y-floor())*1.04
+ let size=s.place==='library'?55+(y-89)*.55:s.place==='house'?49+(y-78)*.52:17+(y-floor())*1.04
  hero.style.height=pct(size)
  hero.style.zIndex=s.place==='house'?Math.round(y*10):1
 }
 function go(a,b,spot){
- target={a:clamp(a,6,94),b:clamp(b,floor(),108),spot}
+ // A fresh click takes ownership even when a keyup was lost.
+ held={}
+ const [u,v]=onGround(a,b)
+ target={a:u,b:v,spot}
  const dest=$('#destination')
  dest.style.left=pct(target.a);dest.style.top=pct(target.b);dest.className='';void dest.offsetWidth;dest.className='go'
 }
 function approach(i){
- let spot=spots[s.place][i]
- go(spot[0],Math.max(floor()+2,spot[1]+6),spot)
+ const spot=spots[s.place][i]
+ if(!spot||!available(spot)||building||modal.open)return
+ go(...approachPoint(spot),spot)
  tone(440)
 }
+function closestSpot(limit=Infinity){
+ let closest=null
+ spots[s.place].forEach((sp,i)=>{
+  if(!available(sp))return
+  const [a,b]=approachPoint(sp)
+  const dist=Math.hypot((x-a)*1.3,y-b)
+  if(dist<limit){closest=i;limit=dist}
+ })
+ return closest
+}
 function proximity(){
- let closest=null,min=10
- if(!target&&!building&&y<floor()+17){
-  spots[s.place].forEach((sp,i)=>{
-   let dist=Math.hypot((x-sp[0])*1.3,y-Math.max(floor()+2,sp[1]+6))
-   if(available(sp)&&dist<min){closest=i;min=dist}
-  })
+ const closest=target||building?null:closestSpot(10)
+ const pending=target?.spot
+ if(pending!==proximity.pending){
+  proximity.pending=pending
+  $$('.marker').forEach((el,i)=>el.classList.toggle('approaching',!!pending&&spots[s.place][i]===pending))
  }
  if(closest===near)return
  near=closest
  $$('.marker').forEach((el,i)=>el.classList.toggle('near',i===near))
  $('#keys').hidden=near!==null
- $('#action').innerHTML=near!==null?'<kbd>E</kbd>'+spots[s.place][near][3]:''
+ $('#action').innerHTML=near!==null?'<kbd>E</kbd>'+($$('.marker')[near]?.getAttribute('aria-label')||spots[s.place][near][3]):''
 }
 function nearest(){
- let list=spots[s.place].map((sp,i)=>[i,Math.hypot(sp[0]-x,(Math.max(floor(),sp[1])-y)*.38)])
- approach(near??list.filter(([i])=>available(spots[s.place][i])).sort((a,b)=>a[1]-b[1])[0][0])
+ const i=closestSpot()
+ if(i!==null)approach(i)
 }
 const motes=Array.from({length:72},()=>[Math.random(),Math.random(),Math.random()*5+1])
 const ctx=$('#air').getContext('2d')
@@ -313,7 +339,7 @@ function frame(ms){
 // Menus, narrative and room editor
 function closePanel(){sequence++;opened='';modal.close();attachReceipt()}
 function panel(id,sub,title,body,cls=''){
- sequence++;opened=id;held={};target=null;stopMotion()
+ sequence++;opened=id;releaseInput();target=null;stopMotion()
  modal.className=cls
  $('#content').innerHTML='<button data-do="close" class="close" aria-label="Schließen">'+icon('close')+'</button>'+(title?tag(sub)+'<h1>'+title+'</h1>':'')+body
  if(!modal.open)modal.showModal()
@@ -335,6 +361,8 @@ function keepsake(id){
 }
 // Older saves stored discoveries and solved puzzles separately.
 s.log??=[...s.done,...s.seen]
+// Older players already opened the compartment before it had a lock.
+if(seen('portrait')&&!done('frame')){s.done.push('frame');s.log.push('frame')}
 function journal(page=0){
  const o=objective(),log=s.log.slice().reverse(),total=Math.max(1,Math.ceil(log.length/2))
  const entries=log.slice(page*2,page*2+2).map(id=>{
@@ -343,8 +371,9 @@ function journal(page=0){
  }).join('')
  const lead=tag('Maeves Tagebuch · Tag '+s.day)+'<h1>Das Schweigen des Sees</h1>'+paragraph(intro)+
   '<div class="seals">'+s.done.length+' / '+Object.keys(puzzles).length+' Rätsel &ensp;·&ensp; '+s.visited.length+' / '+Object.keys(places).length+' Orte &ensp;·&ensp; '+s.seen.length+' / '+Object.keys(notes).length+' Funde</div>'+
-  buttons(act('map',icon('map')+'Karte'),act('write',icon('pen')+'Schreibbuch'))
- const goal=page?'':(o?'<div class="todo">'+tag(places[o[2]][0])+o[1]+'</div>':'')+(together()&&!seen('reunion')?paragraph('Am Gartentor brennt Licht.'):'')
+  buttons(act('map',icon('map')+'Karte'),act('write',icon('pen')+'Schreibbuch'),
+   seen('leaflet')?act('leaflet','Traumblatt'):'',s.ending?act('ending','Epilog lesen'):'')
+ const goal=page?'':(o?'<div class="todo">'+tag(places[o[2]][0])+o[1]+'</div>':'')+(marginNote()?paragraph(marginNote()):'')
  const pager=total>1?'<div class="pages">'+(page?act('page-'+(page-1),'‹ Neuer'):'<span></span>')+'<span>'+ (page+1)+' / '+total+'</span>'+(page+1<total?act('page-'+(page+1),'Älter ›'):'<span></span>')+'</div>':''
  panel('journal','','','<section>'+lead+'</section><section>'+goal+tag('Feldnotizen')+(entries||'<div class="record"><h2>Am Ufer</h2>'+paragraph('Mitten auf dem See blieb der erste Punkt stehen. Erst als der zweite auf gleicher Höhe war, zog er weiter.')+'</div>')+pager+'</section>','diary')
 }
@@ -377,6 +406,7 @@ const views=[
  'light','hoof','pearl','print','hum','thread','window','ruin'
 ]
 function detail(id){
+ if(id==='frame')return '<div class="closeup wood-frame" role="img" aria-label="Landschaft im Goldrahmen über dem Kamin"></div>'
  const i=views.indexOf(id)
  if(i<0)return ''
  const view='<span class="still" style="background-image:url(img/'+(i<16?'details':'traces')+'.webp);background-position:'+i%4*100/3+'% '+Math.floor(i%16/4)*100/3+'%">'+(id==='scope'?'<i></i>':'')+'</span>'
@@ -384,12 +414,14 @@ function detail(id){
  return '<div class="closeup" aria-hidden="true">'+view+'</div>'
 }
 function discover(id){
- if(id==='reunion'&&!together())return
+ if(id==='reunion'&&!meetingReady())return
+ if(id==='portrait'&&!done('frame')&&!seen(id))return
+ if(id==='leaflet')return leaflet()
+ if((id==='unicorn'&&!seen(id)&&!done('circle'))||(id==='alien'&&!seen(id)&&!done('tower')))return
  let [title,story,item]=notes[id]
- if(!seen(id)){s.seen.push(id);s.log.push(id);if(['alien','unicorn','portrait','reunion'].includes(id))duet();else chime();tick(2);markers()}
- let encounter=['alien','unicorn'].includes(id)
- if(encounter&&together()&&!seen('reunion'))story+=' Unten am Gartentor leuchtet etwas.'
- if(id==='reunion'&&seen('portrait'))story+=' Die Kerbe in der Mauer kenne ich von dem kleinen Bild.'
+ if(!seen(id)){s.seen.push(id);s.log.push(id);if(['alien','unicorn','portrait','reunion'].includes(id))duet();else chime();tick(2);markers();hud()}
+ if(['alien','unicorn'].includes(id)&&frameReady()&&!seen('portrait'))story+=' Ich denke wieder an die vier Zeichen aus meinem Traum.'
+ if(id==='portrait'&&meetingReady()&&!seen('reunion'))story+=' Vor dem Gartentor klirrt Porzellan.'
  let pic=id==='portrait'?'<img class="portrait" src="img/portrait.webp" alt="Pip umarmt Fionn am See">':['alien','unicorn'].includes(id)?'<img class="friend" src="img/'+id+'.webp" alt="">':''
  panel(id,'Entdeckung · '+places[s.place][0],title,(pic||detail(id==='reunion'?'rest':id))+paragraph(story)+(item?'<b>Im Rucksack · '+item+'</b>':'')+buttons(primary('close','Weiter'),act('journal','Tagebuch')))
  if(id==='scope')$('#aim').oninput=e=>$('.scope').style.setProperty('--shift',(-2-.75*e.target.value)+'%')
@@ -432,6 +464,9 @@ function wake(){
 function interact(id){
  if(id[0]==='@')return scene(id.slice(1))
  if(notes[id])return discover(id)
+ if(id==='frame'&&!frameReady())return
+ if(id==='heart'&&done('sky')&&!seen('leaflet'))return lostPage()
+ if(id==='heart'&&done(id))return gate()
  if(id==='shelf')return shelf(0)
  if(id==='dreams')return shelf(1)
  if(id==='continue')return readBook(study.last)
@@ -448,8 +483,15 @@ function interact(id){
  puzzle(id)
 }
 function result(id){
+ if(id==='frame')return discover('portrait')
+ if(id==='heart'){
+  if(s.ending)return epilogue()
+  if(!seen('leaflet'))return lostPage()
+  return panel('result','Sternengrat · Das Herz des Sees',puzzles.heart[1],detail(id)+paragraph(puzzles.heart[6])+
+   buttons(primary('gate','Zum Sternentor'),act('close','Später zurückkehren')))
+ }
  const p=puzzles[id],next=portals[id],goal=objective()
- panel('result',id==='heart'?'Geschichte abgeschlossen':'Rätsel gelöst',p[1],detail(id)+paragraph(p[6])+(id==='heart'&&seen('reunion')?paragraph('Auf dem Heimweg lasse ich die Klinke oben. Als ich am Morgen nachsehe, ist die kleine Tasse noch warm.'):'')+(p[7]?'<b>Im Rucksack · '+p[7]+'</b>':'')+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
+ panel('result','Rätsel gelöst',p[1],detail(id)+paragraph(p[6])+(p[7]?'<b>Im Rucksack · '+p[7]+'</b>':'')+(goal?'<div class="note">'+goal[1]+' · '+places[goal[2]][0]+'</div>':'')+
  buttons(next?primary('travel-'+next,'Weiter · '+places[next][0]):primary('close','Weiter erkunden'),next?act('close','Hier bleiben'):act('map','Karte')))
 }
 function win(id){
@@ -464,6 +506,11 @@ function command(cmd){
   if(!accessible(val)){$('#travel').textContent=places[val][4];return}
   return scene(val)
  }
+ if(key==='leaflet')return leaflet()
+ if(key==='gate')return gate()
+ if(key==='consider')return gate(val)
+ if(key==='choose')return decide(val)
+ if(key==='ending'||key==='lastline')return epilogue(key==='lastline')
  if(studyAction(cmd))return
  if(key==='item')return examine(val)
  if(key==='page')return journal(+val)
@@ -475,7 +522,7 @@ function command(cmd){
  if(key==='reset')return panel('reset','Neues Spiel','Von vorn beginnen?',paragraph('Dabei gehen der bisherige Spielstand und die Einrichtung verloren.')+buttons(act('menu','Abbrechen'),act('restart','Spielstand löschen')))
  if(key==='restart'){s=fresh();s.log=[];$('#music').muted=false;if(master)master.gain.value=.45;return scene('glen',true)}
  if(key==='rest')return sleepUntilMorning()
- if(key==='picture')return discover('portrait')
+ if(key==='picture'&&seen('portrait'))return discover('portrait')
  if(key==='close')return closePanel()
  if(['map','bag','journal','menu','help'].includes(key))return ({map,bag:inventory,journal,menu,help})[key]()
  puzzleAction(cmd)
@@ -507,7 +554,7 @@ function startBoard(id){
 function puzzle(id){
  let p=puzzles[id]
  if(!s.boards[id])s.boards[id]=startBoard(id)
- panel(id,'Rätsel · '+['','Moderat','Knifflig','Schwer','Meisterhaft'][p[2]],p[1],'<section>'+detail(id)+paragraph(p[3])+'</section><section>'+'<div id="board"></div><div role="status" id="feedback"></div><div class="row">'+act('hint','Hinweis')+act('clear','Zurücksetzen')+(seen('unicorn')?act('extra','Fionns Rat'):'')+(seen('alien')?act('pip','Pips Hilfe'):'')+'</div></section>','challenge')
+ panel(id,'Rätsel · '+['','Moderat','Knifflig','Schwer','Meisterhaft'][p[2]],p[1],'<section>'+detail(id)+paragraph(p[3])+(id==='frame'?'<details class="note"><summary>Traumblatt und Inschrift</summary>'+paragraph(notes.leaflet[1])+paragraph(puzzles.arch[6])+'</details>':'')+'</section><section>'+'<div id="board"></div><div role="status" id="feedback"></div><div class="row">'+act('hint','Hinweis')+act('clear','Zurücksetzen')+(seen('unicorn')||seen('alien')?act('extra','Zweiter Hinweis')+act('pip',together()?'Mit Fionn und Pip lösen':seen('unicorn')?'Mit Fionn lösen':'Mit Pip lösen'):'')+'</div></section>','challenge')
  drawBoard()
 }
 const tile=(i,t,on=false,label='')=>'<button class="tile '+(on?'on':'')+'" data-do="move-'+i+'" '+(label?'aria-label="'+label+'"':'')+'>'+t+'</button>'
@@ -565,8 +612,8 @@ function puzzleAction(cmd){
  let type=p[0],a=s.boards[id],v=cmd.slice(5),i=Number(v),message=$('#feedback'),complete=false
  message.innerHTML=''
  if(cmd==='hint'||cmd==='extra'){message.textContent=p[cmd==='hint'?4:5];return}
- if(cmd==='pip'){message.innerHTML='Pip kann das Rätsel für dich lösen. '+act('assist','Jetzt lösen');return}
- if(cmd==='assist'&&seen('alien'))return win(id)
+ if(cmd==='pip'){message.innerHTML='Die Lösung gemeinsam einsetzen? '+act('assist','Jetzt lösen');return}
+ if(cmd==='assist'&&(seen('alien')||seen('unicorn')))return win(id)
  if(cmd==='listen'){
   let token=++sequence;a.length=0;drawBoard();save()
   echo.forEach((v,j)=>setTimeout(()=>{
@@ -641,15 +688,17 @@ document.addEventListener('click',e=>{
  const button=e.target.closest('[data-do]')
  if(button){command(button.dataset.do);return}
  const point=e.target.closest('[data-spot]')
- if(point)approach(+point.dataset.spot)
+ if(point)return approach(+point.dataset.spot)
  if(e.target.closest('#action'))nearest()
  if(e.target===modal)command('close')
 })
 modal.addEventListener('cancel',e=>{e.preventDefault();command('close')})
 world.addEventListener('pointerdown',e=>{
+ if(e.isPrimary===false||e.button!==0)return
+ releaseInput()
  if(e.target.closest('button'))return
  let item=building?e.target.closest('[data-item]'):null
- drag={x:e.clientX,y:e.clientY,pan,item,pos:item?s.objects[+item.dataset.item].slice():null}
+ drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,pan,item,pos:item?s.objects[+item.dataset.item].slice():null}
  if(item){
   selectedPiece=+item.dataset.item
   $$('#decor [data-item]').forEach(el=>el.classList.toggle('selected',el===item))
@@ -658,7 +707,7 @@ world.addEventListener('pointerdown',e=>{
  world.setPointerCapture(e.pointerId)
 })
 world.addEventListener('pointermove',e=>{
- if(!drag)return
+ if(!drag||drag.pointer!==e.pointerId)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(drag.item){
   const i=+drag.item.dataset.item
@@ -668,20 +717,31 @@ world.addEventListener('pointermove',e=>{
  }else if(w>innerWidth)pan=clamp(drag.pan-dx,0,w-innerWidth)
 })
 world.addEventListener('pointerup',e=>{
- if(!drag)return
+ if(!drag||drag.pointer!==e.pointerId)return
  if(building){save();furnish()}
  else if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<8){
   let a=(e.clientX+pan)/w*100,b=(e.clientY+panY)/h*100
-  let i=spots[s.place].findIndex(([u,v,img,label,id])=>{
-   if(id==='reunion'&&!together())return false
-   const radius=({deer:6,fox:5,owl:5,portrait:6,'@house':11,dawn:5,alien:5,unicorn:6,boat:8,build:6})[id]||4
-   return (id!==traces[s.place]?.[3]||glimpse||seen(id))&&Math.hypot((a-u)*1.3, (b-v-(id==='deer'?15:id==='@house'?9:id==='fox'?10:4))*.58)<radius
+  let i=spots[s.place].findIndex(([u,v,img,label,id],index)=>{
+   if(!available(spots[s.place][index]))return false
+   const radius=({deer:6,fox:5,owl:5,frame:5,'@house':11,dawn:5,alien:5,unicorn:6,boat:8,build:6})[id]||4
+   return Math.hypot((a-u)*1.3, (b-v-(id==='deer'?15:id==='@house'?9:id==='fox'?10:4))*.58)<radius
   })
   if(i>=0)approach(i);else go(a,b)
  }
  drag=null
 })
-world.addEventListener('pointercancel',()=>{if(drag?.item){save();furnish()}drag=null})
+function releaseInput(){
+ held={}
+ const old=drag
+ drag=null
+ if(old){
+  if(world.hasPointerCapture?.(old.pointer))world.releasePointerCapture(old.pointer)
+  if(old.item){save();furnish()}
+ }
+}
+for(const type of ['lostpointercapture','pointercancel'])world.addEventListener(type,e=>{
+ if(drag?.pointer===e.pointerId)releaseInput()
+})
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();if(e.target.matches('textarea,input'))return;startSound()
  if(k==='escape'){
@@ -692,13 +752,16 @@ addEventListener('keydown',e=>{
  let link={m:'map',j:'journal',r:'bag'}[k]
  if(link&&!e.repeat){opened===link?closePanel():command(link);return}
  if(modal.open)return
- if(k==='e'&&!e.repeat)nearest()
- held[k]=true
+ if(k==='e'&&!e.repeat)return nearest()
+ if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k))return
+ if(k!=='shift')e.preventDefault()
+ // Repeats after returning from another window must not override a click.
+ if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)held[k]=true
 })
 addEventListener('keyup',e=>delete held[e.key.toLowerCase()])
-addEventListener('blur',()=>held={})
+addEventListener('blur',releaseInput)
 addEventListener('pagehide',()=>{if(walkingLast)save(false)})
-addEventListener('resize',resize)
+addEventListener('resize',()=>{releaseInput();resize()})
 preloadPoses()
 $('#music').volume=0
 scene(s.place,true)
