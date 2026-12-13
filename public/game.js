@@ -208,7 +208,7 @@ function scene(id,initial=false){
  }
  walkingLast=false;stopMotion(true)
  land.src='img/'+id+'.webp'
- if(!initial)world.animate([{opacity:.18},{opacity:1}],{duration:570})
+ if(!initial)land.animate([{opacity:.18},{opacity:1}],{duration:570})
  if(wind)wind.gain.value=(id==='house'||id==='library')?.04:id==='cave'?.24:id==='shore'?.20:.14
  glimpse=false;hud();markers();scheduleTrace();furnish();resize();save(true)
 }
@@ -224,7 +224,8 @@ function resize(){
  panY=(h-innerHeight)*(indoor()?1:.43);position()
 }
 function position(){
- world.style.transform='translate3d('+-pan+'px,'+-panY+'px,0)'
+ world.style.left=-pan+'px'
+ world.style.top=-panY+'px'
  hero.style.left=pct(x);hero.style.top=pct(y)
  let size=s.place==='library'?55+(y-89)*.55:s.place==='house'?49+(y-78)*.52:17+(y-floor())*1.04
  hero.style.height=pct(size)
@@ -744,20 +745,34 @@ document.addEventListener('click',e=>{
  if(e.target===modal)command('close')
 })
 modal.addEventListener('cancel',e=>{e.preventDefault();command('close')})
-world.addEventListener('pointerdown',e=>{
- if(e.isPrimary===false||e.button!==0)return
+// The browser can report only the outer game surface during a scene change.
+// Keep capture on that stable surface and hit-test the visible markers there.
+const playSurface=$('#game')
+function surfaceHit(nodes,px,py){
+ function inside(el){
+  const rect=el?.getBoundingClientRect()
+  return rect&&rect.width>0&&rect.height>0&&px>=rect.left&&px<=rect.right&&py>=rect.top&&py<=rect.bottom
+ }
+ return nodes.find(el=>!el.hidden&&(inside(el)||(el.classList.contains('way')&&inside(el.querySelector('small')))))
+}
+playSurface.addEventListener('pointerdown',e=>{
+ if(modal.open||e.isPrimary===false||e.button!==0||e.target.closest('[data-do],#action,#build,nav'))return
  releaseInput();activated=null
- const marker=e.target.closest('[data-spot]')
- const item=building?e.target.closest('[data-item]'):null
+ let marker=e.target.closest('[data-spot]')
+ let item=building?e.target.closest('[data-item]'):null
+ if(e.target===playSurface||e.target===world){
+  if(building)item=surfaceHit($$('#decor [data-item]').sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex)),e.clientX,e.clientY)
+  else marker=surfaceHit($$('#spots .marker'),e.clientX,e.clientY)
+ }
  drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,marker,place:s.place,pan,item,pos:item?s.objects[+item.dataset.item].slice():null}
  if(item){
   selectedPiece=+item.dataset.item
   $$('#decor [data-item]').forEach(el=>el.classList.toggle('selected',el===item))
   showTools()
  }
- try{world.setPointerCapture?.(e.pointerId)}catch{ /* A cancelled pointer can expire before capture. */ }
+ try{playSurface.setPointerCapture?.(e.pointerId)}catch{ /* A cancelled pointer can expire before capture. */ }
 })
-world.addEventListener('pointermove',e=>{
+playSurface.addEventListener('pointermove',e=>{
  if(!drag||drag.pointer!==e.pointerId)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(drag.item){
@@ -767,7 +782,7 @@ world.addEventListener('pointermove',e=>{
   s.objects[i]=[a,b];drag.item.style.left=pct(a);drag.item.style.top=pct(b)
  }else if(w>innerWidth&&(!drag.marker||Math.abs(dx)>12))pan=clamp(drag.pan-dx,0,w-innerWidth)
 })
-world.addEventListener('pointerup',e=>{
+playSurface.addEventListener('pointerup',e=>{
  if(!drag||drag.pointer!==e.pointerId)return
  const tap=drag
  checkNearby=true;drag=null
@@ -791,11 +806,11 @@ function releaseInput(){
  const old=drag
  checkNearby=true;drag=null
  if(old){
-  try{if(world.hasPointerCapture?.(old.pointer))world.releasePointerCapture(old.pointer)}catch{}
+  try{if(playSurface.hasPointerCapture?.(old.pointer))playSurface.releasePointerCapture(old.pointer)}catch{}
   if(old.item){save();furnish()}
  }
 }
-for(const type of ['lostpointercapture','pointercancel'])world.addEventListener(type,e=>{
+for(const type of ['lostpointercapture','pointercancel'])playSurface.addEventListener(type,e=>{
  if(drag?.pointer===e.pointerId)releaseInput()
 })
 addEventListener('keydown',e=>{

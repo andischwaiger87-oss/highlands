@@ -194,7 +194,7 @@ for(const place of ['library','house']){
 }
 s=JSON.parse(testState);scene('glen')
 const pointer={isPrimary:true,pointerId:7,button:0,clientX:5,clientY:20,target:{closest:()=>null}}
-world.setPointerCapture=()=>{}
+playSurface.setPointerCapture=()=>{}
 events.pointerdown(pointer);assert(drag)
 events.lostpointercapture(pointer);assert(!drag)
 events.pointerdown(pointer);events.blur();assert(!drag)
@@ -224,6 +224,17 @@ assert.equal(opened,'scope')
 closePanel()
 events.pointerdown(press);events.pointercancel(press);events.pointerup(press)
 assert(!target)
+// Recreate the browser returning only #game for a visible, clickable marker.
+const originalQuery=document.querySelectorAll
+playSurface.closest=()=>null
+const iconTarget={...markerNode,classList:{contains:()=>false},getBoundingClientRect:()=>({left:400,top:423,right:452,bottom:475,width:52,height:52})}
+document.querySelectorAll=q=>q==='#spots .marker'?[{hidden:true},iconTarget]:[]
+const surfacePress={...pointer,target:playSurface,clientX:422,clientY:449}
+events.pointerdown(surfacePress);assert(drag.marker===iconTarget)
+events.pointerup(surfacePress);assert(target.spot===spots.house[1])
+target=null
+events.pointerdown({...surfacePress,target:{closest:()=>true}});assert(!drag)
+document.querySelectorAll=originalQuery
 setTimeout=nativeTimer
 
 const player=$('#music')
