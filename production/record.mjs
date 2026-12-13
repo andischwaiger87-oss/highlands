@@ -12,6 +12,10 @@ const hash=value=>createHash('sha256').update(value).digest('hex').slice(0,20)
 // Full cast changes are published together. Direct only fixed, authored lines.
 function direct(id,line){
  const cues={
+  aside_rain:"softly, taking a breath",aside_night:"wistful",aside_home:"warmly, relieved",
+  aside_lake:"dreamily",aside_deer:"in a playful whisper",aside_sky:"hushed, curious",
+  aside_puzzle:"surprised, smiling",aside_tea:"amused, with a tiny laugh",aside_book:"with a guilty smile",
+  aside_wood:"softly, listening",aside_cave:"in hushed wonder",aside_island:"quietly, moved",
   intro:'warmly, confiding',fire:'relaxed, softly',frameThought:'with a knowing smile',
   gate:'in hushed anticipation',lostPage:'quietly, startled',leaflet:'softly, remembering',
   reunion:'with a playful smile',unicorn:'in quiet wonder',alien:'delighted, curious',

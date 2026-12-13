@@ -19,6 +19,7 @@ function endingText(branch,last,knewPip,sharedTea){
 }
 function storyLines(){
  const script={cup:blueCup,fire:fireThought,frameThought,intro,gate:gateThought}
+ for(const [id,line] of Object.entries(asides))script['aside_'+id]=line
  for(const [id,line] of Object.entries(homeThoughts))script['home_'+id]=line
  for(const [id,note] of Object.entries(notes))script[id]=note[1]
  for(const [id,puzzle] of Object.entries(puzzles))script[id]=puzzle[6]
@@ -50,3 +51,19 @@ function interactionLines(){
  return script
 }
 function voiceLines(){return {...storyLines(),...interactionLines()}}
+
+// Maeve's unprompted observations. Never include a player's writing here.
+const asides={
+ rain:'Ach, dieser Duft … nasse Erde und ein bisschen Honig.',
+ night:'Von hier draußen sieht mein Fenster so klein aus.',
+ home:'Da bist du ja. Ich hab den ganzen Weg an meinen Sessel gedacht.',
+ lake:'Hier könnte ich ein ganzes Buch schreiben. Vielleicht fang ich mit dem Geräusch der Steine an.',
+ deer:'Da bist du ja wieder. Ich geh schon ganz leise.',
+ sky:'Ob da oben gerade jemand zurückschaut?',
+ puzzle:'Ach … jetzt seh ich’s auch.',
+ tea:'Heiß. Viel zu heiß. Wie jedes Mal.',
+ book:'Nur noch eine Seite. Na gut, zwei.',
+ wood:'Hier im Wald klingt sogar mein eigener Schritt anders.',
+ cave:'Wenn ich den Ton halte … hör ich noch einen.',
+ island:'So sieht mein Zuhause also von der anderen Seite aus.'
+}
