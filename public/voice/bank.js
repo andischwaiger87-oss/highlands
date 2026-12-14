@@ -3,6 +3,7 @@ const voiceBank = {
  "fire": "fire-862273f482901948affe.mp3",
  "frameThought": "frameThought-1c00e7796623890b8353.mp3",
  "intro": "intro-d3bd8846f00ab0178c87.mp3",
+ "arrival": "arrival-612af8739aede6591eef.mp3",
  "gate": "gate-dddf775e37581541dbf2.mp3",
  "aside_rain": "aside_rain-a58016e45970402f24df.mp3",
  "aside_night": "aside_night-d2606721c930b70531f6.mp3",
