@@ -1,7 +1,8 @@
 const arrivalLines=[
  'Gestern Abend schaukelte mein Boot noch auf dem See.',
  'Heute früh lag es auf dem Kies.',
- 'Und das leise Plätschern … kam von hier oben. Aus dem alten Runenstein.'
+ 'Und das leise Plätschern … kam von hier oben.',
+ 'Aus dem alten Runenstein.'
 ]
 const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Morgens schreibe ich am Fenster der Bibliothek. Abends lese ich, bis die Kerzen heruntergebrannt sind. Gestern Abend zog ein Licht über dem See seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Über Nacht ist der See um eine Handbreit gesunken. Mein Boot saß heute früh auf dem Kies fest. Auf dem Heimweg hörte ich Wasser plätschern. Am alten Runenstein blieb ich stehen und legte mein Ohr an die Spirale. Zwischen den Wellen waren zwei Töne zu hören. Kurz. Lang.'
 // Fixed German script only. No user-authored text is part of this book.

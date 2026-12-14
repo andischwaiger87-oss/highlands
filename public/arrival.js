@@ -41,7 +41,8 @@ function arrivalFrame(dt){
   if(clip.currentTime>shot.time){shot.time=clip.currentTime;shot.stall=0}
   else if((shot.stall+=dt)>2)stopVoice()
  }else shot.time+=dt
- const t=shot.time,line=t<3.86?0:t<7.28?1:2
+ // Let the camera settle before Maeve names the source of the sound.
+ const t=shot.time,line=t<3.25?0:t<5.65?1:t<8.8?2:3
  if(line!==shot.line){
   shot.line=line
   $('#arrivalWords').textContent=arrivalLines[line]

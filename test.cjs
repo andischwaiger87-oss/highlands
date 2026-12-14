@@ -658,12 +658,11 @@ showArrival(false)
 assert(arrivalShot.waiting)
 beginArrival()
 assert.equal(currentVoice.id,'arrival')
-currentVoice.clip.currentTime=4.2
-arrivalFrame(.02)
-assert.equal($('#arrivalWords').textContent,arrivalLines[1])
-currentVoice.clip.currentTime=9.4
-arrivalFrame(.02)
-assert.equal($('#arrivalWords').textContent,arrivalLines[2])
+for(const [time,index] of [[2.7,0],[3.4,1],[5.8,2],[8.46,2],[8.94,3]]){
+ currentVoice.clip.currentTime=time
+ arrivalFrame(.02)
+ assert.equal($('#arrivalWords').textContent,arrivalLines[index])
+}
 assert(world.style.transform.includes('scale(2.04)'))
 arrivalFrame(2.2);assert(!currentVoice)
 arrivalFrame(5)
