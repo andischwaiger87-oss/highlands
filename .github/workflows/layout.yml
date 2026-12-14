@@ -20,7 +20,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/layout-test" --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
           NODE_PATH="$RUNNER_TEMP/layout-test/node_modules" CHROME_BIN="$(command -v google-chrome)" node production/layout.cjs
   compatibility:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
       fail-fast: false
