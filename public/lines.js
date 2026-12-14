@@ -1,9 +1,9 @@
 const arrivalLines=[
- 'Gestern Abend reichte das Wasser noch bis zur alten Steinmauer.',
- 'Heute Morgen war das Ufer zwanzig Schritte weiter weg.',
- 'Und dort, wo gestern noch der See war … steht jetzt dieser Stein.'
+ 'Gestern Abend schaukelte mein Boot noch auf dem See.',
+ 'Heute früh lag es auf dem Kies.',
+ 'Und das leise Plätschern … kam von hier oben. Aus dem alten Runenstein.'
 ]
-const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Morgens schreibe ich am Fenster der Bibliothek. Abends lese ich, bis die Kerzen heruntergebrannt sind. Gestern Abend reichte das Wasser bis an die alte Steinmauer. Über dem See zog ein Licht seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Heute Morgen war das Ufer zwanzig Schritte weiter weg. Auf dem trockenen Grund stand ein Stein, den ich noch nie gesehen habe.'
+const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Morgens schreibe ich am Fenster der Bibliothek. Abends lese ich, bis die Kerzen heruntergebrannt sind. Gestern Abend zog ein Licht über dem See seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Über Nacht ist der See um eine Handbreit gesunken. Mein Boot saß heute früh auf dem Kies fest. Auf dem Heimweg hörte ich Wasser plätschern. Am alten Runenstein blieb ich stehen und legte mein Ohr an die Spirale. Zwischen den Wellen waren zwei Töne zu hören. Kurz. Lang.'
 // Fixed German script only. No user-authored text is part of this book.
 const blueCup='Heute Morgen habe ich beim Teekochen zwei Tassen aus dem Schrank genommen. Aus alter Gewohnheit, dachte ich. Aber ich wohne seit drei Jahren allein hier. Und die kleine blaue Tasse … die hab ich heute zum ersten Mal gesehen.'
 const fireThought='Die Scheite knacken. Ich ziehe die Stiefel aus und stelle eine Kanne Tee ans Feuer.'

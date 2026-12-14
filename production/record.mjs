@@ -27,7 +27,7 @@ function direct(id,line){
  const group={home:'with a wistful smile',last:'softly, moved',task:'thoughtful, clear',
   hint:'gently, encouraging',extra:'patiently',locked:'puzzled',moment:'softly, in wonder'}
  const cue=cues[id]||group[id.split('_')[0]]||'quietly curious'
- if(id==='intro')line=line.replace('Gestern Abend','[thoughtful] Gestern Abend').replace('Auf dem trockenen','[surprised] Auf dem trockenen')
+ if(id==='intro')line=line.replace('Gestern Abend','[thoughtful] Gestern Abend').replace('Zwischen den Wellen','[hushed] Zwischen den Wellen')
  if(id==='gate')line=line.replace('Hier bin ich','[quietly] Hier bin ich')
  if(id==='reunion')line=line.replace('Pip lacht','[amused] Pip lacht')
  return '['+cue+'] '+line
