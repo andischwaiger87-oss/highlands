@@ -380,7 +380,7 @@ function update(ms){
 // Menus, narrative and room editor
 function closePanel(){
  if(opened==='report')$('#reportForm').reset()
- revealPoints();leaveVoice();sequence++;opened='';modal.close();attachReceipt()
+ menuReturn=null;revealPoints();leaveVoice();sequence++;opened='';modal.close();attachReceipt()
 }
 function panel(id,sub,title,body,cls=''){
  if(opened==='report')$('#reportForm').reset()
@@ -469,7 +469,7 @@ function examine(id){
  panel('item',title,item,'<div class="specimen">'+keepsake(id)+'</div>'+paragraph(story)+buttons(primary('bag','Zurück zum Rucksack'),voiceButton(id),act('journal','Tagebuch')))
 }
 function help(){
- panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Tippe auf „In den Rucksack legen“, um einen Fund mitzunehmen. Lässt du ihn liegen, findest du ihn am Rucksacksymbol wieder. Das Tagebuch merkt sich den Ort.')+paragraph('Tippe auf freies Wasser, um einen Stein springen zu lassen. Bleib bei verborgenen Spuren kurz stehen. Manche Fassungen öffnen sich erst, wenn du ein Fundstück aus dem Rucksack einsetzt.')+paragraph('Das Auge oder H zeigt die Symbole sechs Sekunden lang. P öffnet den Fotomodus. Unter „Freie Sicht“ kannst du die Symbole dauerhaft einblenden.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+primary('close','Verstanden'))
+ panel('help','Highlands','Steuerung',paragraph('Tippe auf einen Ort oder eine Markierung. Maeve geht dorthin und untersucht das Ziel. Wische auf schmalen Bildschirmen zur Seite, um dich umzusehen.')+paragraph('Mit WASD oder den Pfeiltasten gehst du selbst. Halte Umschalt für einen schnelleren Schritt. E wählt ein Ziel in der Nähe. M öffnet die Karte, J das Tagebuch und R den Rucksack. Esc schließt Fenster.')+paragraph('Tippe auf „In den Rucksack legen“, um einen Fund mitzunehmen. Lässt du ihn liegen, findest du ihn am Rucksacksymbol wieder. Das Tagebuch merkt sich den Ort.')+paragraph('Tippe auf freies Wasser, um einen Stein springen zu lassen. Bleib bei verborgenen Spuren kurz stehen. Manche Fassungen öffnen sich erst, wenn du ein Fundstück aus dem Rucksack einsetzt.')+paragraph('Das Auge oder H zeigt die Symbole sechs Sekunden lang. P öffnet den Fotomodus. Unter „Freie Sicht“ kannst du die Symbole dauerhaft einblenden.')+paragraph('Die goldene Raute markiert dein Ziel am aktuellen Ort. Achte auch auf ein feines Glitzern. Im Cottage kannst du über das Sesselsymbol Möbel einrichten.')+buttons(act('menu','Menü'),primary('close','Verstanden')))
 }
 // Each still occupies one cell of a 4 × 4 filmstrip.
 const views=[
@@ -582,6 +582,9 @@ function win(id){
 }
 function command(cmd){
  const [key,val]=cmd.split('-')
+ if(opened==='menu'&&['music','help','view','voices','snapshots','report','reset'].includes(key)){
+  menuReturn={key,offset:$('.menuScroll').scrollTop}
+ }
  if(opened==='sleep'&&(key==='close'||key==='wake'))return wake()
  if(building)return adjustRoom(key,val)
  if(['fit','fetch','unlock'].includes(key))return lockAction(key,val)
@@ -630,7 +633,18 @@ function command(cmd){
  if(key==='page')return journal(+val)
  if(key==='sound'){
   stopVoice();s.sound=!s.sound;$('#music').muted=!s.sound;startSound();if(master)master.gain.value=s.sound?.45:0
-  save();hud();if(opened==='menu')menu();return
+  save()
+  if(opened==='menu'){
+   // No re-render here. Keep focus, scroll position and the native dialog opener.
+   const toggle=$('.menuSound'),hudSound=$('#top .sound')
+   toggle.innerHTML=menuSound()
+   toggle.setAttribute('aria-checked',String(s.sound))
+   hudSound.title=s.sound?'Ton ausschalten':'Ton einschalten'
+   hudSound.setAttribute('aria-label',hudSound.title)
+   hudSound.querySelector('.round').innerHTML=icon(s.sound?'sound':'mute')
+   $('.saveState').innerHTML=menuSaveState()
+  }else hud()
+  return
  }
  if(key==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Vollbild ist hier nicht verfügbar.'));return}
  if(key==='reset')return panel('reset','Neues Spiel','Von vorn beginnen?',paragraph('Dabei gehen der bisherige Spielstand und die Einrichtung verloren.')+buttons(act('menu','Abbrechen'),act('restart','Spielstand löschen')))

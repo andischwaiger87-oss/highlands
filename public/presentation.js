@@ -45,20 +45,37 @@ function packFind(id){
  markers()
  foley('pack',id)
 }
+// Returning from a setting should put the same control back under the thumb.
+let menuReturn=null
+function menuSaveState(){
+ return icon(persistent?'check':'warning')+saveSummary()
+}
+function menuSound(){
+ return icon(s.sound?'sound':'mute')+'<span>Spielton</span><i aria-hidden="true"></i>'
+}
 function menu(){
  const entry=(id,symbol,label)=>act(id,icon(symbol)+'<span>'+label+'</span>','option')
  const group=(title,body)=>'<section><h2>'+title+'</h2><div class="optionGrid">'+body+'</div></section>'
  const date='Tag '+s.day+' · '+String(Math.floor(s.min/60)).padStart(2,'0')+':'+String(s.min%60).padStart(2,'0')
  const header='<div class="menuArt"><div class="menuLocation">'+icon('mountain')+places[s.place][0]+'<span>'+date+'</span></div>'+
-  '<div class="menuTitle">'+tag('Highlands')+'<h1>Das Schweigen<br>des Sees</h1>'+
+  '<div class="menuTitle">'+tag('Highlands')+'<h1>Das Schweigen<br> des Sees</h1>'+
   '<div class="milestones">'+icon('map')+s.visited.length+(s.visited.length===1?' Ort ':' Orte ')+icon('rune')+s.done.length+' Rätsel '+icon('leaf')+s.seen.length+' Funde</div><div class="releaseTag">'+betaVersion+'</div></div></div>'
  const resume=act('close',icon('play')+'Weiterspielen','resume')
  const travel=group('Maeves Welt',(canTravel('house')?entry('travel-house','house','Zum Cottage'):'')+
   (canTravel('library')?entry('travel-library','books','Bibliothek'):'')+
   entry('journal','book','Tagebuch')+entry('write','pen','Schreibbuch'))
- const preferences=group('Spiel & Klang',entry('sound',s.sound?'sound':'mute',s.sound?'Ton aus':'Ton ein')+entry('voices','voice','Maeves Stimme')+
+ const sound='<button class="option menuSound" data-do="sound" role="switch" aria-checked="'+s.sound+'">'+menuSound()+'</button>'
+ const preferences=group('Spiel & Klang',sound+entry('voices','voice','Maeves Stimme')+
   entry('music','music','Musik & Effekte')+entry('help','controls','Steuerung')+
   entry('view','eye','Freie Sicht')+entry('replay','film','Intro ansehen')+entry('snapshots','save','Spielstand sichern')+entry('report','comment','Feedback geben'))
- const footer='<div class="menuFoot"><div class="saveState">'+icon(persistent?'check':'warning')+saveSummary()+'</div>'+act('reset','Neues Spiel','resetLink')+'</div>'
- panel('menu','','',header+'<div class="menuPanel">'+resume+travel+preferences+footer+'</div>','pauseMenu')
+ const footer='<div class="menuFoot"><div class="saveState">'+menuSaveState()+'</div>'+act('reset','Neues Spiel','resetLink')+'</div>'
+ const options='<div class="menuScroll">'+travel+preferences+footer+'</div>'
+ panel('menu','','',header+'<div class="menuPanel">'+resume+options+'</div>','pauseMenu')
+ if(menuReturn){
+  const scroll=$('.menuScroll'),button=scroll.querySelector('[data-do="'+menuReturn.key+'"]')
+  scroll.scrollTop=menuReturn.offset
+  button?.focus({preventScroll:true})
+  button?.scrollIntoView?.({block:'nearest'})
+  menuReturn=null
+ }
 }

@@ -230,7 +230,7 @@ function music(){
  '<p class="fine">Eigene Musik auswählen, um den Soundtrack bis zum Neuladen zu ersetzen. Die Dateien bleiben auf deinem Gerät.</p>'+
  '<input type="file" id="song" multiple accept="audio/*" aria-label="Musikdateien auswählen"><p id="track"></p><label>Musiklautstärke <input id="volume" type="range" min="0" max="1" step=".01"></label>'+
  '<label class="vsetting">Schritte & Interaktionen <input id="effects" type="range" min="0" max="1" step=".01"></label>'+
- buttons(sourceTrack?act('play',el.paused?'Abspielen':'Pause'):'',playlist.length>1?act('skip','Nächster Titel'):'',sourceTrack?act('original','Spielmusik'):'',primary('close','Zum Spiel')))
+ buttons(sourceTrack?act('play',el.paused?'Abspielen':'Pause'):'',playlist.length>1?act('skip','Nächster Titel'):'',sourceTrack?act('original','Spielmusik'):'',act('menu','Menü'),primary('close','Zum Spiel')))
  $('#track').textContent=sourceTrack?(trackIndex+1)+' / '+playlist.length+' · '+playlist[trackIndex].name:'Spielmusik · '+cueTitle()
  $('#volume').value=study.volume??.25
  $('#volume').oninput=e=>{study.volume=+e.target.value;saveStudy()}

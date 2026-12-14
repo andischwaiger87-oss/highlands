@@ -68,7 +68,12 @@ async function run(){
    await page.waitForSelector('.pauseMenu .resume')
    const inspect=async name=>{
     const report=await page.locator('#modal').evaluate(d=>{
-     const buttons=[...d.querySelectorAll('button')].map(b=>b.getBoundingClientRect()).filter(r=>r.width>0)
+     const buttons=[...d.querySelectorAll('button')].map(b=>{
+      const r=b.getBoundingClientRect(),scroll=b.closest('.menuScroll')
+      if(!scroll)return r
+      const box=scroll.getBoundingClientRect()
+      return {width:r.width,left:r.left,right:r.right,top:Math.max(box.top,r.top),bottom:Math.min(box.bottom,r.bottom)}
+     }).filter(r=>r.width>0&&r.bottom>r.top)
      const overlap=buttons.some((r,i)=>buttons.slice(i+1).some(q=>Math.min(r.right,q.right)>Math.max(r.left,q.left)+2&&Math.min(r.bottom,q.bottom)>Math.max(r.top,q.top)+2))
      return {overflow:d.scrollWidth-d.clientWidth,overlap}
     })
@@ -77,6 +82,44 @@ async function run(){
    await inspect('pause')
    const action=id=>page.locator('#modal [data-do="'+id+'"]').click()
    assert.match(await page.locator('.releaseTag').innerText(),/beta 0\.9\.0/i)
+   if(width<900){
+    const checkMenu=async()=>{
+     const failures=await page.evaluate(()=>{
+      const d=document.querySelector('#modal'),list=d.querySelector('.menuScroll'),fail=[]
+      if(list.scrollWidth>list.clientWidth+1||d.scrollHeight>d.clientHeight+1)fail.push('overflow')
+      for(const button of [document.querySelector('#top .menu'),...d.querySelectorAll('button')]){
+       const r=button.getBoundingClientRect()
+       if(r.width<44||r.height<44||button.scrollWidth>button.clientWidth+1)fail.push(button.dataset.do)
+      }
+      for(const part of ['.close','.resume']){
+       const b=d.querySelector(part),r=b.getBoundingClientRect()
+       if(!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))fail.push(part)
+      }
+      return fail
+     })
+     assert.deepEqual(failures,[],width+'px menu: '+failures)
+    }
+    await page.waitForTimeout(250)
+    await checkMenu()
+    if(process.env.MENU_PREVIEWS)await page.screenshot({path:'menu-previews/'+width+'.jpg',quality:88})
+    const list=page.locator('.menuScroll'),toggle=page.locator('.menuSound')
+    await list.evaluate(el=>el.scrollTop=70)
+    const offset=await list.evaluate(el=>el.scrollTop)
+    await toggle.tap()
+    assert.equal(await toggle.getAttribute('aria-checked'),'false')
+    assert.equal(await list.evaluate(el=>el.scrollTop),offset)
+    await toggle.tap()
+    assert.equal(await toggle.getAttribute('aria-checked'),'true')
+    await list.evaluate(el=>el.scrollTop=el.scrollHeight)
+    await checkMenu()
+    await inspect('scrolled pause')
+    await page.locator('.resetLink').tap()
+    await action('menu')
+    assert(await page.evaluate(()=>document.activeElement?.dataset.do==='reset'))
+    await page.locator('.resume').tap()
+    assert(await page.locator('#modal').isHidden())
+    await page.locator('#top .menu').tap()
+   }
    await action('report')
    await inspect('feedback')
    await page.evaluate(()=>{
@@ -239,6 +282,14 @@ async function run(){
    await page.locator('#top .reveal').click()
    assert.equal(await page.locator('#spots.quiet').count(),0)
    await page.locator('#top .menu').click()
+   if(width<900){
+    await inspect('pause with travel')
+    assert.equal(await page.locator('.menuScroll [data-do^="travel-"]').count(),2)
+    if(process.env.MENU_PREVIEWS){
+     await page.waitForTimeout(250)
+     await page.screenshot({path:'menu-previews/'+width+'-travel.jpg',quality:88})
+    }
+   }
    await action('view')
    await inspect('view options')
    await action('photo')
