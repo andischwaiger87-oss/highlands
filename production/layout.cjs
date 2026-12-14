@@ -8,7 +8,7 @@ async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome'})
  const errors=[]
  try{
-  for(const [width,height] of [[320,640],[360,780],[412,892],[844,390],[1366,768]]){
+  for(const [width,height] of [[320,640],[360,780],[412,892],[500,832],[844,390],[1366,768]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<900})
    page.on('pageerror',err=>errors.push(String(err)))
    page.setDefaultTimeout(5000)
@@ -87,6 +87,8 @@ async function run(){
      const failures=await page.evaluate(()=>{
       const d=document.querySelector('#modal'),list=d.querySelector('.menuScroll'),fail=[]
       if(list.scrollWidth>list.clientWidth+1||d.scrollHeight>d.clientHeight+1)fail.push('overflow')
+      const rail=d.querySelector('.menuRail')
+      if((list.scrollHeight>list.clientHeight+1)!==(rail.offsetWidth>0))fail.push('scroll indicator')
       for(const button of [document.querySelector('#top .menu'),...d.querySelectorAll('button')]){
        const r=button.getBoundingClientRect()
        if(r.width<44||r.height<44||button.scrollWidth>button.clientWidth+1)fail.push(button.dataset.do)
@@ -284,6 +286,14 @@ async function run(){
    await page.locator('#top .menu').click()
    if(width<900){
     await inspect('pause with travel')
+    assert(!/\b1 Funde/.test(await page.locator('.milestones').innerText()))
+    await page.locator('.menuScroll').evaluate(el=>el.scrollTop=el.scrollHeight)
+    await page.waitForTimeout(100)
+    assert(await page.locator('.resetLink').evaluate(el=>{
+     const r=el.getBoundingClientRect()
+     return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el
+    }))
+    await page.locator('.menuScroll').evaluate(el=>el.scrollTop=0)
     assert.equal(await page.locator('.menuScroll [data-do^="travel-"]').count(),2)
     if(process.env.MENU_PREVIEWS){
      await page.waitForTimeout(250)

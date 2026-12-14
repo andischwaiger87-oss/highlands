@@ -940,7 +940,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>delete held[e.key.toLowerCase()])
 addEventListener('blur',releaseInput)
 addEventListener('pagehide',()=>{stopVoice();if(walkingLast)save(false)})
-addEventListener('resize',()=>{releaseInput();resize()})
+addEventListener('resize',()=>{releaseInput();resize();menuScrollPosition()})
 preloadPoses()
 $('#music').volume=0
 scene(s.place,true)

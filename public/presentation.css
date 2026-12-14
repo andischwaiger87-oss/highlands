@@ -60,6 +60,7 @@ button.pickup:disabled{opacity:1;cursor:default}
 .saveState svg{color:#abd2bd}
 .resetLink{white-space:nowrap;color:#e5c4ad;padding:9px 0;border-bottom:1px solid #edd5ab55}
 .resetLink:hover{color:#fff}
+.menuRail{display:none}
 .menuSound i{border:1px solid #bdc9c4;border-radius:20px;flex:none;width:34px;padding:3px;background:#0e1b1b}
 .menuSound i:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#c9d6d1}
 .menuSound[aria-checked=true] i{background:#efd397;border-color:#ffe8b7}
@@ -89,7 +90,9 @@ button.pickup:disabled{opacity:1;cursor:default}
  .milestones svg+svg{margin-left:5px}
  .pauseMenu .releaseTag{display:inline-block;margin:0 0 0 10px;vertical-align:middle;letter-spacing:.08em}
  .menuPanel{display:contents}
- .menuScroll{grid-area:list;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px;padding:0 var(--gutter) 12px;scrollbar-width:thin;scrollbar-color:#ad9d77 #112120}
+ .menuRail:not([hidden]){display:block;grid-area:list;justify-self:end;width:3px;z-index:1;pointer-events:none;
+  margin:8px 4px;border-radius:4px;background:#fff2 linear-gradient(#e9cf95,#e9cf95) no-repeat}
+ .menuScroll{grid-area:list;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px;padding:0 var(--gutter) 12px;scrollbar-width:none}
  .menuPanel h2{margin:16px 0 8px;font-size:11px;letter-spacing:.15em}
  .optionGrid{gap:8px}
  .option{min-width:0;min-height:52px;padding:9px 10px;gap:9px;font:16px/1.22 Georgia,serif;border:1px solid #f1d49e38;border-radius:9px;background:#ecfffa09}
@@ -118,12 +121,20 @@ button.pickup:disabled{opacity:1;cursor:default}
  .menuArt{background-position:30% center;border:0;padding:16px}
  .menuLocation{font-size:12px}
  .menuLocation span{margin:0;flex-basis:100%}
- .menuTitle h1{font-size:clamp(22px,3.6vw,35px);margin:8px 0}
+ .menuTitle h1{font-size:clamp(22px,3.6vw,35px);text-wrap:balance;margin:8px 0}
  .milestones{gap:3px;white-space:normal;flex-wrap:wrap}
  .milestones svg+svg{margin-left:2px}
  .pauseMenu .releaseTag{display:block;margin:6px 0 0}
  .menuScroll{border-left:1px solid #dfbe7f40}
  .resume{font-size:17px;margin:9px}
+}
+@media(max-height:680px) and (max-width:599px){
+ .menuArt{padding-block:14px 10px}
+ .menuTitle h1{margin:18px 0 6px}
+ .menuPanel h2{margin:11px 0 6px}
+ .option{min-height:48px;padding-block:5px}
+ .menuFoot{margin-top:10px;padding-top:8px}
+ .resume{margin-block:6px 10px;min-height:48px}
 }
 @media(max-height:400px) and (max-width:599px){
  .menuTitle h1,.milestones{display:none}
