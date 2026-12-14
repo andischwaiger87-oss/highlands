@@ -385,6 +385,17 @@ async function run(){
     console.log('Pickup levels',levels)
     assert(levels[0]>levels[1]&&levels[1]>.0001&&levels[2]===0)
    }
+   if(width===412||width===1366){
+    await page.evaluate(()=>{
+     s.min=1120
+     scene('shore')
+     approach(spots.shore.findIndex(sp=>sp[4]==='fox'))
+    })
+    await page.waitForSelector('[data-do="take-fox"]')
+    await page.evaluate(()=>closePanel())
+    assert(await page.evaluate(()=>x>12&&x<21&&gait.heading===14&&lastDraw==='idle:0:true'))
+    if(process.env.MENU_PREVIEWS)await page.screenshot({path:'menu-previews/'+width+'-fox.jpg',quality:92})
+   }
    console.log(width,height,'checked')
    await page.close()
   }

@@ -33,17 +33,46 @@ const stands={
  library:{'@house':[16,97],shelf:[22,96],continue:[32,96],write:[54,93],dreams:[82,93],window:[65,90]},
  house:{'@glen':[9,97],rest:[15,84],frame:[22,83],build:[40,92],scope:[65,81],desk:[91,83],box:[79,82],'@library':[88,97]}
 }
-function approachPoint(sp){
- if(sp[4]==='change'&&!indoor()){
+// A marker can sit well above the subject. Stage the encounter from a
+// separate patch of walkable ground, with the gaze on the painted subject.
+const encounters={
+ fox:    {stand:[17,74],look:[9.5,42]},
+ deer:   {stand:[71,66],look:[77,42]},
+ owl:    {stand:[26,70],look:[14,24]},
+ raven:  {stand:[57,70],look:[69,15]},
+ eagle:  {stand:[62,75],look:[74,14]},
+ unicorn:{stand:[36,79],look:[22,54]},
+ alien:  {stand:[40,76],look:[29,57]},
+ reunion:{stand:[47,72],look:[36,58]}
+}
+// Only these interactions take place at ground level. Depth is the
+// contact line below the marker, side is where Maeve plants her boots.
+const groundFinds={
+ heather:[78,1],hoof:[76,-1],pearl:[69,1],print:[75,-1],thread:[74,-1],knight:[77,1]
+}
+function groundFind(sp){
+ const id=sp[4]
+ if(id==='change'&&!indoor()){
   const [u,v]=returns[s.place]
-  const depth=clamp(v,floor(),108)
-  const reach=(17+(depth-floor())*1.04)*.35*h/w
-  return onGround(u+(u>50?reach:-reach),depth)
+  return [u,v,u>50?1:-1]
  }
- const [a,b]=stands[s.place]?.[sp[4]]||[sp[0],Math.max(floor()+2,sp[1]+6)]
+ const find=groundFinds[id]
+ if(find)return [sp[0],...find]
+}
+function approachPoint(sp){
+ const find=groundFind(sp)
+ if(find){
+  const [u,v,side]=find
+  const depth=clamp(v,floor(),108)
+  const reach=actorHeight(depth)*.35*h/w
+  return onGround(u+side*reach,depth)
+ }
+ const [a,b]=encounters[sp[4]]?.stand||stands[s.place]?.[sp[4]]||[sp[0],Math.max(floor()+2,sp[1]+6)]
  return onGround(a,b)
 }
 function projectPosition(){
  ;[x,y]=onGround(x,y)
- if(target)[target.a,target.b]=onGround(target.a,target.b)
+ if(target&&!target.arrived){
+  ;[target.a,target.b]=target.spot?approachPoint(target.spot):onGround(target.a,target.b)
+ }
 }

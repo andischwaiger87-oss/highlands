@@ -575,6 +575,59 @@ console.log('Retrieval, sound during narration, footprints, sight lines, skippin
 
 data=previousSave=null
 vm.runInContext(`
+s.done.push('bridge','boat','spiral','door','tower','circle')
+s.seen.push('portrait')
+function observe(id){
+ const i=spots[s.place].findIndex(sp=>sp[4]===id)
+ approach(i)
+ let watched=false
+ for(let f=0;target&&f<240;f++){
+  frame(previous+33)
+  assert.notEqual(requested.name,'reach',id)
+  if(target?.observing)watched=true
+ }
+ assert(watched&&!target&&opened===id,id)
+ assert.equal(closestSpot(),i,id)
+ assert.equal(gait.heading,encounters[id].look[0]<x?14:2,id)
+ closePanel()
+}
+for(const size of [[1920,1065],[390,844],[844,390]]){
+ ;[innerWidth,innerHeight]=size
+ for(const id of ['fox','deer','owl','raven','eagle','unicorn','alien','reunion']){
+  scene(findPlace(id))
+  observe(id)
+  if(id==='fox'){
+   assert(x>12&&x<21)
+   assert(!s.packed.includes('fox'))
+   observe(id)
+  }
+ }
+ for(const id of ['heather','hoof','pearl','print','thread','knight']){
+  scene(findPlace(id))
+  const sp=spots[s.place].find(v=>v[4]===id)
+  const [a,b]=approachPoint(sp)
+  assert(Math.abs(Math.abs(a-sp[0])*w/h-actorHeight(b)*.35)<.01,id)
+ }
+}
+scene('shore')
+const foxIndex=spots.shore.findIndex(sp=>sp[4]==='fox')
+approach(foxIndex)
+for(let f=0;target&&!target.observing&&f<220;f++)frame(previous+33)
+assert(target?.observing)
+held={d:true};frame(previous+40)
+assert(!target&&!modal.open)
+valley.reduced=true
+approach(foxIndex)
+for(let f=0;target&&f<220;f++){
+ frame(previous+33)
+ assert(!target?.observing&&!target?.bend)
+}
+assert.equal(opened,'fox')
+`,loadGame())
+console.log('Upright wildlife encounters, sight lines, ground contact and interruption OK')
+
+data=previousSave=null
+vm.runInContext(`
 const changeSpot=()=>spots[s.place].find(sp=>sp[4]==='change')
 assert(!available(changeSpot()))
 scene('glen',true);scene('glen')

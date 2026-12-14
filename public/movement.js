@@ -3,8 +3,8 @@
 const sheets=['north','northeast','walk','southeast','south']
 const strides=sheets.map((_,i)=>'step'+i)
 const gait={vx:0,vy:0,angle:0,goal:0,phase:0,heading:0,turnRate:0,rest:0,looked:false}
-function actorHeight(){
- return s.place==='library'?55+(y-89)*.55:s.place==='house'?49+(y-78)*.52:17+(y-floor())*1.04
+function actorHeight(depth=y){
+ return s.place==='library'?55+(depth-89)*.55:s.place==='house'?49+(depth-78)*.52:17+(depth-floor())*1.04
 }
 function stopMotion(reset=false){
  gait.vx=gait.vy=gait.turnRate=gait.rest=0
@@ -111,8 +111,18 @@ function pose(moving){
  hero.dataset.heading=String(n)
  hero.classList.toggle('moving',moving)
 }
-function facePoint(a,b,dt){
- const dx=(a-x)*w,dy=(b-y)*h
+function faceSpot(sp,dt){
+ const encounter=encounters[sp[4]]
+ const [a,b]=encounter?.look||sp
+ // Sight starts near eye level. Keep some depth for subjects behind
+ // Maeve even when their heads are lower than hers in the panorama.
+ const dx=(a-x)*w
+ let dy=(b-y)*h
+ if(encounter){
+  const height=actorHeight()*h
+  // Only part of a flying bird's elevation represents horizontal distance.
+  dy=Math.min((dy+height*.9)*.65,-height*.55)
+ }
  if(Math.hypot(dx,dy)>1)turnToward(dt,Math.atan2(dx,-dy))
  pose(false)
  return Math.cos(gait.goal-gait.angle)>.999
@@ -126,7 +136,7 @@ function noticeNearby(dt){
  }
  if(valley.reduced||gait.looked||gait.rest<1.6||near==null)return
  const sp=spots[s.place][near]
- if(sp&&sp[4][0]!=='@')gait.looked=facePoint(sp[0],sp[1],dt)
+ if(sp&&sp[4][0]!=='@')gait.looked=faceSpot(sp,dt)
 }
 // Velocity is measured in scene percentages per second. Normalize key vectors
 // so a diagonal step covers the same ground as a straight one.
@@ -187,15 +197,11 @@ function walkFrame(dt,render=true){
 
 // A short, interruptible ground inspection. The soles stay anchored while
 // the torso lowers. Each source row has a different baseline.
-const groundFinds=['heather','deer','fox','owl','raven','eagle','hoof','pearl','print','thread']
-function inspectGround(sp){
- const id=sp[4]
- return !valley.reduced&&poses.reach?.naturalWidth&&poses.reach.complete&&
-  (id==='change'?!indoor():groundFinds.includes(id)&&!s.packed.includes(id))
-}
 function arrival(dt,sp){
- if(inspectGround(sp)){
-  const left=sp[0]===x?x>50:sp[0]<x
+ const id=sp[4],find=groundFind(sp)
+ if(find&&!valley.reduced&&poses.reach?.naturalWidth&&poses.reach.complete&&
+    !s.packed.includes(id)&&!done(id)){
+  const left=find[0]<x
   if(target.bend===undefined){
    const angle=(left?-1:1)*PI/2
    turnToward(dt,angle)
@@ -211,8 +217,15 @@ function arrival(dt,sp){
    paintReach(index,left)
    return
   }
- }else if(!valley.reduced&&!facePoint(sp[0],sp[1],dt))return
- target=null;stopMotion();interact(sp[4])
+ }else if(!valley.reduced){
+  if(!faceSpot(sp,dt))return
+  // Let the player see the turn before the discovery panel opens.
+  if(encounters[id]){
+   target.observing=(target.observing||0)+dt
+   if(target.observing<.42)return
+  }
+ }
+ target=null;stopMotion();interact(id)
 }
 function paintReach(index,left){
  const token='reach:'+index+':'+left
