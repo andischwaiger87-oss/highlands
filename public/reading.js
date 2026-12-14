@@ -8,6 +8,11 @@ spots.library=[
 const studyKey='highlands.books.1'
 let study={read:[],last:0,marks:[],drafts:{}},shelfIndex=0,sourceTrack=null
 try{Object.assign(study,JSON.parse(localStorage.getItem(studyKey)))}catch{}
+const validBook=id=>Number.isInteger(id)&&id>=0&&id<volumes.length*6
+for(const key of ['read','marks'])study[key]=Array.isArray(study[key])?study[key].filter(validBook):[]
+if(!validBook(study.last))study.last=0
+if(!study.drafts||typeof study.drafts!=='object')study.drafts={}
+const hasText=body=>typeof body==='string'&&body.trim()
 const titleOf=id=>volumes[Math.floor(id/6)][id%6]
 function saveStudy(){
  let ok=true
@@ -41,15 +46,17 @@ function readBook(id){
  panel('read','','',left+right,'folio reading')
 }
 function drafts(){
- const ids=Object.keys(study.drafts).filter(id=>study.drafts[id]?.trim())
+ const pagesWithText=Object.keys(study.drafts).filter(id=>hasText(study.drafts[id]))
+ const ids=pagesWithText.filter(id=>id==='free'||id==='dream'||(validBook(+id)&&String(+id)===id))
  const menu=tag('Loch Aster · Tag '+s.day)+'<h1>Maeves Schreibbuch</h1>'+paragraph('Meine Geschichten beginnen oft mit einer einzigen Zeile. Manchmal schreibe ich nur auf, was ich vor dem Aufwachen noch gesehen habe.')+
   '<div class="paperlinks">'+(canTravel('library')&&canReadLeaf()?act('read-3',icon('book')+'Die Tür im Regen'):'')+act('draft-free',icon('pen')+'Freie Notiz')+act('draft-dream',icon('moon')+'Traumtagebuch')+(canTravel('library')?act('shelf',icon('book')+'Zum Bücherregal'):'')+'</div>'
  const list=ids.map(id=>act('draft-'+id,draftTitle(id)+'<span>›</span>','leaflink')).join('')
- const pages=tag('Eigene Texte · '+ids.length)+'<h2>Meine Seiten</h2>'+(list?'<div class="saved-list">'+list+'</div>'+buttons(act('export','Alle Texte herunterladen')):'<blockquote>Der Regen lässt nach. Auf dem Fenstersims liegen zwei Federn, eine weiße und eine, die ich nur im Dunkeln sehen kann …</blockquote>'+paragraph('Schreibe die erste Zeile in deine freie Notiz oder antworte auf eine Frage aus einem Buch.'))+'<p class="fine">Nur in diesem Browser gespeichert. Eigene Texte bleiben bei einem neuen Spiel erhalten.</p>'
+ const recovered=ids.length!==pagesWithText.length?paragraph('Weitere ältere Notizen sind im Textdownload enthalten.'):''
+ const pages=tag('Eigene Texte · '+ids.length)+'<h2>Meine Seiten</h2>'+(pagesWithText.length?recovered+'<div class="saved-list">'+list+'</div>'+buttons(act('export','Alle Texte herunterladen')):'<blockquote>Der Regen lässt nach. Auf dem Fenstersims liegen zwei Federn, eine weiße und eine, die ich nur im Dunkeln sehen kann …</blockquote>'+paragraph('Schreibe die erste Zeile in deine freie Notiz oder antworte auf eine Frage aus einem Buch.'))+'<p class="fine">Nur in diesem Browser gespeichert. Eigene Texte bleiben bei einem neuen Spiel erhalten.</p>'
  panel('write','','','<section>'+menu+'</section><section>'+pages+'</section>','folio')
 }
 function draftTitle(id){
- return id==='free'?'Freie Notiz':id==='dream'?'Traumtagebuch':titleOf(+id)[0]
+ return id==='free'?'Freie Notiz':id==='dream'?'Traumtagebuch':validBook(+id)?titleOf(+id)[0]:'Ältere Notiz'
 }
 function writeDraft(id){
  draftSource=id
@@ -67,7 +74,7 @@ function writeDraft(id){
  input.focus()
 }
 function exportTexts(){
- const txt=Object.entries(study.drafts).filter(([,body])=>body.trim()).map(([id,body])=>draftTitle(id)+'\n\n'+body).join('\n\n———\n\n')
+ const txt=Object.entries(study.drafts).filter(([,body])=>hasText(body)).map(([id,body])=>draftTitle(id)+'\n\n'+body).join('\n\n———\n\n')
  if(!txt){$('#saved').textContent='Es ist noch kein Text vorhanden.';return}
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}))

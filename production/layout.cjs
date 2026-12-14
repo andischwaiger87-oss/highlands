@@ -74,7 +74,7 @@ async function run(){
     window.open=url=>{window.issueDraft=url}
     Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedDraft=data}})
     Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true})
-    study.drafts.private='NEVER-SEND-THIS'
+    study.drafts.free='NEVER-SEND-THIS'
    })
    await page.locator('#reportForm [type=submit]').click()
    assert(!await page.evaluate(()=>window.issueDraft))

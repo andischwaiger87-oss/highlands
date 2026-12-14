@@ -679,3 +679,10 @@ assert(!reportBody({kind:'Idee',message:'Mein Bericht'}).includes('Beta'))
 assert(reportBody({kind:'Fehler',message:'abc',rating:'3',place:'Loch Aster',version:true}).includes('Loch Aster'))
 `,loadGame())
 console.log('First-run narration, interrupted playback, reduced motion and opt-in report fields OK')
+vm.runInContext(`
+study.drafts={free:'Mein Text',old:'Alter Text',broken:24}
+drafts()
+assert($('#content').innerHTML.includes('draft-free'))
+assert(!$('#content').innerHTML.includes('draft-old'))
+assert.equal(draftTitle('old'),'Ältere Notiz')
+`,context)
