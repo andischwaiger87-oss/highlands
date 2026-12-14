@@ -16,7 +16,7 @@ function direct(id,line){
   aside_lake:"dreamily",aside_deer:"in a playful whisper",aside_sky:"hushed, curious",
   aside_puzzle:"surprised, smiling",aside_tea:"amused, with a tiny laugh",aside_book:"with a guilty smile",
   aside_wood:"softly, listening",aside_cave:"in hushed wonder",aside_island:"quietly, moved",
-  intro:'warmly, confiding',fire:'relaxed, softly',frameThought:'with a knowing smile',
+  arrival:'softly, in quiet wonder',intro:'warmly, confiding',fire:'relaxed, softly',frameThought:'with a knowing smile',
   gate:'in hushed anticipation',lostPage:'quietly, startled',leaflet:'softly, remembering',
   reunion:'with a playful smile',unicorn:'in quiet wonder',alien:'delighted, curious',
   portrait:'softly, moved',heart:'in awe',fox:'amused',owl:'hushed, listening',

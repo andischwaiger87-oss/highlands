@@ -1,3 +1,8 @@
+const arrivalLines=[
+ 'Gestern Abend reichte das Wasser noch bis zur alten Steinmauer.',
+ 'Heute Morgen war das Ufer zwanzig Schritte weiter weg.',
+ 'Und dort, wo gestern noch der See war … steht jetzt dieser Stein.'
+]
 const intro='Ich bin Maeve. Seit drei Jahren wohne ich allein am Loch Aster. Morgens schreibe ich am Fenster der Bibliothek. Abends lese ich, bis die Kerzen heruntergebrannt sind. Gestern Abend reichte das Wasser bis an die alte Steinmauer. Über dem See zog ein Licht seine Kreise. Kurz bevor ich einschlief, kam ein zweites dazu. Heute Morgen war das Ufer zwanzig Schritte weiter weg. Auf dem trockenen Grund stand ein Stein, den ich noch nie gesehen habe.'
 // Fixed German script only. No user-authored text is part of this book.
 const blueCup='Heute Morgen habe ich beim Teekochen zwei Tassen aus dem Schrank genommen. Aus alter Gewohnheit, dachte ich. Aber ich wohne seit drei Jahren allein hier. Und die kleine blaue Tasse … die hab ich heute zum ersten Mal gesehen.'
@@ -18,7 +23,7 @@ function endingText(branch,last,knewPip,sharedTea){
  return e.last+(sharedTea?(away?'\n\nGenau hier hatte ich die Kreide angesetzt. Auf der Karte aus Schiefer.':'\n\nDraußen auf der Mauer steht die kleine Tasse. Sie ist noch warm.'):'')
 }
 function storyLines(){
- const script={cup:blueCup,fire:fireThought,frameThought,intro,gate:gateThought}
+ const script={cup:blueCup,fire:fireThought,frameThought,intro,arrival:arrivalLines.join(' '),gate:gateThought}
  for(const [id,line] of Object.entries(asides))script['aside_'+id]=line
  for(const [id,line] of Object.entries(homeThoughts))script['home_'+id]=line
  for(const [id,note] of Object.entries(notes))script[id]=note[1]
