@@ -37,10 +37,19 @@ async function run(){
    await page.locator('#arrival').waitFor()
    if(width===1366){
     await page.waitForFunction(()=>currentVoice?.id==='arrival'&&currentVoice.clip.currentTime>0)
-    await page.waitForFunction(()=>world.style.transform.includes('scale(1.'))
+    const start=await page.locator('#world').boundingBox()
+    await page.waitForFunction(()=>arrivalShot?.time>4)
+    assert.deepEqual(await page.locator('#world').boundingBox(),start)
+    assert(!await page.locator('#world.runeLight').count())
+    await page.waitForFunction(()=>world.classList.contains('runeLight'),null,{timeout:10000})
+    assert.deepEqual(await page.locator('#world').boundingBox(),start)
+    assert(await page.evaluate(()=>{
+     const glow=getComputedStyle(world,'::after')
+     return glow.animationName==='runeLight'&&glow.animationIterationCount==='1'&&glow.pointerEvents==='none'
+    }))
    }
    await page.locator('#skipArrival').click()
-   assert(await page.evaluate(()=>!arrivalShot&&!currentVoice&&!world.style.transform&&!playSurface.inert))
+   assert(await page.evaluate(()=>!arrivalShot&&!currentVoice&&!world.style.transform&&!world.classList.contains('runeLight')&&!playSurface.inert))
    if(width===1366){
     const playing=async id=>page.waitForFunction(n=>playingCue===n&&cueStatus==='playing'&&scenery.currentTime>0,id)
     await playing(1)
@@ -111,7 +120,11 @@ async function run(){
    await page.keyboard.press('Escape')
    assert(await page.locator('#arrival').isHidden())
    if(width===360){
-    await page.locator('#runeGuide').tap()
+    await page.mouse.move(width-22,height*.63)
+    await page.mouse.down()
+    await page.mouse.move(16,height*.63,{steps:6})
+    await page.mouse.up()
+    await page.locator('[aria-label="Runenstein"]').tap()
     await page.waitForSelector('#modal.challenge',{timeout:12000})
     await action('move-sun')
     await page.locator('#modal .close').click()

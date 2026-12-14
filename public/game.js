@@ -149,7 +149,6 @@ function hud(){
  const obj=objective()
  $('#quest').innerHTML=tag(icon('goal')+(s.ending?'Freie Erkundung':'Aktuelles Ziel'))+(obj?obj[1]:'Erkunde das Tal')
  $('#quest').dataset.do='journal'
- guideToRune()
 }
 const together=()=>seen('unicorn')&&seen('alien')
 let glimpse=false,glimpseTimer
@@ -239,7 +238,6 @@ function resize(){
  panY=(h-innerHeight)*(indoor()?1:.43);position()
 }
 function position(){
- guideToRune()
  world.style.left=-pan+'px'
  world.style.top=-panY+'px'
  hero.style.left=pct(x);hero.style.top=pct(y)
@@ -609,7 +607,6 @@ function command(cmd){
   if(val===s.place)return closePanel()
   return scene(val)
  }
- if(key==='rune'&&s.place==='glen'&&!done('dawn'))return approach(runeIndex)
  if(key==='report')return feedbackPage()
  if(key==='replay')return showOpening(true)
  if(key==='snapshots')return snapshots()

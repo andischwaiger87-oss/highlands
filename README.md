@@ -6,7 +6,7 @@ Ein deutschsprachiges Erkundungsspiel in acht Szenen. Maeve geht einem Rätsel u
 
 ## Beta 0.9.0
 
-Nach dem Film führt Maeve bei einem neuen Spiel zum Runenstein. Bei stumm durchgelaufenem Vorspann ermöglicht „Glen Aster betreten“ die Tonwiedergabe. Die Szene lässt sich mit Esc oder „Überspringen“ beenden. Im Hochformat führt der Wegweiser am rechten Rand zum Stein. Bei reduzierter Bewegung entfällt die Kamerafahrt. Vorhandene Spielstände setzen direkt nach dem Film fort.
+Nach dem Film erzählt Maeve bei einem neuen Spiel vom Runenstein. Die Kamera bleibt ruhig. Bei ihrer letzten Zeile schimmern die Spiralen einmal kurz auf, sofern der Stein im Bild ist und reduzierte Bewegung deaktiviert ist. Bei stumm durchgelaufenem Vorspann ermöglicht „Glen Aster betreten“ die Tonwiedergabe. Die Szene lässt sich mit Esc oder „Überspringen“ beenden. Im Hochformat kannst du das Tal durch seitliches Wischen erkunden. Vorhandene Spielstände setzen direkt nach dem Film fort.
 
 Unter „Feedback geben“ im Menü kannst du Fehler melden, Ideen beschreiben oder das Spielerlebnis bewerten. Ort und Version sind freiwillig. „Auf GitHub öffnen“ übergibt den Text an GitHub. Erst mit dem Absenden dort entsteht ein öffentlicher Eintrag. Hänge Bilder auf GitHub von Hand an. Alternativ kannst du den Text kopieren oder, wenn dein Gerät es unterstützt, mit einem selbst ausgewählten Screenshot teilen. Bitte prüfe das Bild auf persönliche Inhalte. Das Spiel hängt keine Spielstände oder Texte aus dem Schreibbuch an.
 

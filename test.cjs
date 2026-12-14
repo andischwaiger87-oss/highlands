@@ -26,7 +26,7 @@ if(arrivalShot){
  arrivalFrame(8)
  assert.equal($('#arrivalWords').textContent,arrivalLines[2])
  events.keydown({key:'Escape',preventDefault(){}})
- assert.equal(world.style.transform,'')
+ assert(!world.style.transform)
  assert.equal(s.arrivalPending,false)
 }
 assert(!openingActive&&!$('#game').inert);assert.equal(beforeOpening,s.min)
@@ -654,6 +654,10 @@ globalThis.Audio=class{
  removeAttribute(){}
  load(){}
 }
+let pulses=0,lit=false
+world.classList.add=name=>{if(name==='runeLight'){lit=true;pulses++}}
+world.classList.remove=name=>{if(name==='runeLight')lit=false}
+const startPan=[pan,panY]
 showArrival(false)
 assert(arrivalShot.waiting)
 beginArrival()
@@ -662,16 +666,19 @@ for(const [time,index] of [[2.7,0],[3.4,1],[5.8,2],[8.46,2],[8.94,3]]){
  currentVoice.clip.currentTime=time
  arrivalFrame(.02)
  assert.equal($('#arrivalWords').textContent,arrivalLines[index])
+ assert.equal(lit,index===3)
+ assert(!world.style.transform)
+ assert.deepEqual([pan,panY],startPan)
 }
-assert(world.style.transform.includes('scale(2.04)'))
+assert.equal(pulses,1)
 arrivalFrame(2.2);assert(!currentVoice)
 arrivalFrame(5)
-assert(!arrivalShot&&!playSurface.inert&&!world.style.transform)
+assert(!arrivalShot&&!lit&&!playSurface.inert&&!world.style.transform)
 s.arrivalPending=true;study.autoVoice=false;valley.reduced=true
 showArrival(true)
 assert(!currentVoice)
-arrivalFrame(7.5)
-assert(!world.style.transform)
+arrivalFrame(9.5)
+assert(!world.style.transform&&!lit&&pulses===1)
 arrivalFrame(5)
 assert(!arrivalShot)
 assert(!reportBody({kind:'Idee',message:'Mein Bericht'}).includes('Beta'))

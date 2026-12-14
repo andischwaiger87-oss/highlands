@@ -60,9 +60,8 @@ kbd:last-child{margin-right:5px}
 .marker .badge{width:37px;height:37px;background:#101c1daa;border:1px solid #fff9da;outline:1px solid #fff6;outline-offset:3px}
 .marker svg{width:21px;height:21px}
 .marker:after{content:'';height:20px;position:absolute;top:92%;background:linear-gradient(#fff9da,transparent);width:1px}
-.marker.primary .badge{border-radius:4px;background:#372d1bd6;color:var(--gold);border-color:var(--gold);rotate:45deg;outline-color:var(--gold);box-shadow:0 0 21px #ffae32a1;animation:pulse 3s ease-in-out infinite}
+.marker.primary .badge{border-radius:4px;background:#372d1bd6;color:var(--gold);border-color:var(--gold);rotate:45deg;outline-color:var(--gold)}
 .marker.primary svg{rotate:-45deg}
-@keyframes pulse{50%{box-shadow:0 0 26px #ffb638,0 0 0 10px #ffe4a11c}}
 .marker small{position:absolute;bottom:110%;padding:7px 12px;border-radius:6px;white-space:nowrap;background:#101b1fee;font-size:14px;opacity:0;transition:.18s;pointer-events:none}
 .marker:hover small,.marker:focus-visible small,.marker.near small{opacity:1}
 .marker.secret .badge{background:transparent;backdrop-filter:none;outline:0;border:none;color:white;width:16px;height:16px;animation:glint 4s infinite}
