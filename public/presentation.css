@@ -303,3 +303,45 @@ button.pickup:disabled{opacity:1;cursor:default}
 }
 @media(max-width:380px){.rituals{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#spots .marker{transition:none}}
+
+/* A clean sightline from Maeve to the first stone. */
+#game.arriving>:not(#world,#vignette),.arriving #spots,.arriving #destination,.edit #runeGuide{display:none}
+.arriving #world{transform-origin:0 0;will-change:transform}
+#arrival{position:fixed;inset:0;z-index:4900;display:grid;align-items:end;justify-items:center;touch-action:manipulation;
+ background:linear-gradient(transparent 54%,#07111445 70%,#060c10ed);padding:0 6vw calc(8dvh + env(safe-area-inset-bottom))}
+#arrivalWords{margin:0 auto;text-align:center;text-wrap:balance;font:italic clamp(18px,2.4vw,32px)/1.4 Georgia,serif;
+ max-width:32em;text-shadow:0 2px 6px #000,0 1px 15px #000}
+#skipArrival,#runeGuide{position:absolute;background:#0d1b1dd9;color:var(--cream);border:1px solid #e7cd9177;
+ padding:9px 16px;min-height:44px;border-radius:26px;display:flex;align-items:center;gap:10px;font-size:14px}
+#skipArrival{right:var(--pad);top:calc(var(--pad) + env(safe-area-inset-top))}
+#runeGuide{right:calc(10px + env(safe-area-inset-right));top:40%;z-index:3;font:16px Georgia,serif;color:#ffdf99;box-shadow:0 3px 14px #0005}
+#runeGuide span,#skipArrival span{font:23px/1 Georgia,serif;color:var(--gold)}
+#enterGlen{padding:14px 28px;font:20px Georgia,serif}
+.releaseTag{margin-top:16px;color:#ebce97;letter-spacing:.16em;font:bold 10px/1.3 Arial,sans-serif;text-transform:uppercase}
+@media(max-width:820px){.releaseTag{margin-top:9px}}
+#modal.reportPanel{max-width:min(94vw,630px);background:radial-gradient(ellipse at 10% 0,#29403d,#101e20 88%)}
+.reportPanel #content{padding-top:38px}
+.reportPanel .eyebrow{padding-right:36px}
+.reportPanel h1{font-size:clamp(26px,5vw,36px);margin-bottom:20px}
+#reportForm .reportFields{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin:12px 0 18px}
+#reportForm label,#attachment summary{font:16px/1.45 Georgia,serif;color:#f4dfb6}
+#reportForm :is(select,textarea){display:block;font:16px/1.45 Arial,sans-serif;resize:vertical;user-select:text;
+ color:#f9f3de;background:#0e1c1e;border:1px solid #d6b77b80;border-radius:6px;padding:10px;margin-top:6px;width:100%;min-width:0}
+#reportForm :is(select,textarea):focus-visible{outline:2px solid #efd398;outline-offset:1px}
+#reportForm textarea{height:clamp(100px,14dvh,180px)}
+#reportForm textarea::placeholder{color:#a7bab4}
+#reportForm .includeFields{display:flex;gap:4px 18px;flex-wrap:wrap;margin:8px 0}
+#reportForm .includeFields label{display:flex;align-items:center;gap:7px;min-height:42px;cursor:pointer}
+#reportForm input[type=checkbox]{width:17px;height:17px;margin:0}
+#reportForm .btn{min-height:44px}
+#reportForm .fine,#attachment p{line-height:1.5;font-size:14px}
+#attachment{border-block:1px solid #ffeac82b;padding:10px 0}
+#attachment summary{cursor:pointer}
+#attachment input{max-width:100%}
+#imageCheck{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+#imageCheck img{max-width:100%;max-height:120px;border-radius:5px}
+#reportStatus:not(:empty){margin-top:14px;color:#f7d697;font-size:14px}
+@media(max-width:460px){
+ #reportForm .reportFields{grid-template-columns:minmax(0,1fr)}
+ #reportForm .row>.btn{flex:1 1 100%}
+}

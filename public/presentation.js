@@ -51,14 +51,14 @@ function menu(){
  const date='Tag '+s.day+' · '+String(Math.floor(s.min/60)).padStart(2,'0')+':'+String(s.min%60).padStart(2,'0')
  const header='<div class="menuArt"><div class="menuLocation">'+icon('mountain')+places[s.place][0]+'<span>'+date+'</span></div>'+
   '<div class="menuTitle">'+tag('Highlands')+'<h1>Das Schweigen<br>des Sees</h1>'+
-  '<div class="milestones">'+icon('map')+s.visited.length+(s.visited.length===1?' Ort ':' Orte ')+icon('rune')+s.done.length+' Rätsel '+icon('leaf')+s.seen.length+' Funde</div></div></div>'
+  '<div class="milestones">'+icon('map')+s.visited.length+(s.visited.length===1?' Ort ':' Orte ')+icon('rune')+s.done.length+' Rätsel '+icon('leaf')+s.seen.length+' Funde</div><div class="releaseTag">'+betaVersion+'</div></div></div>'
  const resume=act('close',icon('play')+'Weiterspielen','resume')
  const travel=group('Maeves Welt',(canTravel('house')?entry('travel-house','house','Zum Cottage'):'')+
   (canTravel('library')?entry('travel-library','books','Bibliothek'):'')+
   entry('journal','book','Tagebuch')+entry('write','pen','Schreibbuch'))
  const preferences=group('Spiel & Klang',entry('sound',s.sound?'sound':'mute',s.sound?'Ton aus':'Ton ein')+entry('voices','voice','Maeves Stimme')+
   entry('music','music','Musik & Effekte')+entry('help','controls','Steuerung')+
-  entry('view','eye','Freie Sicht')+entry('replay','film','Intro ansehen')+entry('snapshots','save','Spielstand sichern'))
+  entry('view','eye','Freie Sicht')+entry('replay','film','Intro ansehen')+entry('snapshots','save','Spielstand sichern')+entry('report','comment','Feedback geben'))
  const footer='<div class="menuFoot"><div class="saveState">'+icon(persistent?'check':'warning')+saveSummary()+'</div>'+act('reset','Neues Spiel','resetLink')+'</div>'
  panel('menu','','',header+'<div class="menuPanel">'+resume+travel+preferences+footer+'</div>','pauseMenu')
 }

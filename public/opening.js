@@ -46,7 +46,8 @@ function finishOpening(event){
  if(unlock)startSound()
  if(master)master.gain.value=s.sound&&!document.hidden?.45:0
  musicMix(0);previous=performance.now()
- if(loadNotice){toast(loadNotice);loadNotice=''}
+ if(s.arrivalPending)showArrival(unlock)
+ else if(loadNotice){toast(loadNotice);loadNotice=''}
  else if(innerWidth/innerHeight<1.2)toast('Zum Umsehen seitlich wischen')
  if(savingProblem)notifySave(savingProblem+' nicht gespeichert · Browserspeicher prüfen',true)
 }

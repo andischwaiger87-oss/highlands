@@ -4,7 +4,7 @@ const node=()=>({style:{},dataset:{},querySelector(k){return this[k]??=node()},f
 let data,previousSave
 function loadGame(){
 const context=vm.createContext({events,console,assert,performance:{now:()=>1},window:{addEventListener(kind,fn){events[kind]=fn}},document:{querySelector(s){return nodes[s]??=node()},querySelectorAll(){return []},addEventListener(kind,fn){events[kind]=fn}},localStorage:{getItem(k){if(k==='highlands.aster.1')return data;if(k==='highlands.aster.1.previous')return previousSave},setItem(k,v){if(k==='highlands.aster.1')data=v;if(k==='highlands.aster.1.previous')previousSave=v}},Image:class{naturalWidth=1376;naturalHeight=610;complete=true},innerWidth:1440,innerHeight:900,requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(kind,fn){events[kind]=fn}})
-for(const f of ['story','books','reading','atmosphere','valley','wildlife','nature','ground','foley','exploration','movement','cottage','threshold','lines','voice/bank','voice','saves','presentation','opening','quiet','home','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
+for(const f of ['story','books','reading','atmosphere','valley','wildlife','nature','ground','foley','exploration','movement','cottage','threshold','lines','voice/bank','voice','saves','presentation','opening','quiet','home','arrival','beta','game'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),context)
 // Validate the installed recordings separately from the no-audio game tests.
 const bank=vm.runInContext('({...voiceBank})',context)
 const lines=vm.runInContext('voiceLines()',context)
@@ -21,6 +21,14 @@ openingFrame(openingClock+8000)
 assert.equal($('#opGlen').style.opacity,1)
 if(s.place==='glen')events.keydown({key:'Escape',preventDefault(){}})
 else openingFrame(openingClock+15001)
+if(arrivalShot){
+ assert($('#game').inert&&!$('#arrival').hidden)
+ arrivalFrame(8)
+ assert.equal($('#arrivalWords').textContent,arrivalLines[2])
+ events.keydown({key:'Escape',preventDefault(){}})
+ assert.equal(world.style.transform,'')
+ assert.equal(s.arrivalPending,false)
+}
 assert(!openingActive&&!$('#game').inert);assert.equal(beforeOpening,s.min)
 `,context)
 return context
@@ -344,7 +352,7 @@ assert.equal(s.ending,'stay')
 assert.equal(s.log.filter(id=>id==='frame').length,1)
 interact('heart');assert.equal(opened,'ending')
 command('choose-beyond');assert.equal(s.ending,'stay')
-command('restart');assert.equal(s.packed.length,0);assert(!frameReady()&&!s.ending&&!seen('portrait'))
+command('restart');finishArrival();assert.equal(s.packed.length,0);assert(!frameReady()&&!s.ending&&!seen('portrait'))
 `,loadGame())
 console.log('Save migration, confirmed endings, input recovery and indoor routes OK')
 vm.runInContext(`
@@ -519,7 +527,7 @@ s.done.push('dawn','bridge')
 command('travel-wood');assert.equal(s.place,'shore')
 command('passage-bridge');assert.equal(s.place,'shore')
 closePanel();interact('bridge');assert.equal(s.place,'wood')
-command('reset');command('restart');checkStart()
+command('reset');command('restart');assert(arrivalShot);finishArrival();checkStart()
 assert.deepEqual(readProgress(localStorage.getItem(key)).visited,['glen'])
 `,loadGame())
 console.log('First arrivals, Cottage rooms, portal gates and new-game travel reset OK')
@@ -631,3 +639,43 @@ command('restart')
 assert(!s.changes.length&&!s.thoughts.length&&!s.returned.length&&!s.home.relic)
 `,loadGame())
 console.log('Revisits, interruption, six reach poses, rituals, collectibles and voice cooldown OK')
+
+data=previousSave=null
+vm.runInContext(`
+const old={...fresh()};delete old.arrivalPending
+assert.equal(readProgress(JSON.stringify(old)).arrivalPending,false)
+assert.equal(readProgress(localStorage.getItem(key)).arrivalPending,false)
+s=fresh();s.log=[];scene('glen',true)
+voiceBank.arrival='short.mp3'
+globalThis.Audio=class{
+ currentTime=0
+ play(){return Promise.resolve()}
+ pause(){}
+ removeAttribute(){}
+ load(){}
+}
+showArrival(false)
+assert(arrivalShot.waiting)
+beginArrival()
+assert.equal(currentVoice.id,'arrival')
+currentVoice.clip.currentTime=4.2
+arrivalFrame(.02)
+assert.equal($('#arrivalWords').textContent,arrivalLines[1])
+currentVoice.clip.currentTime=9.4
+arrivalFrame(.02)
+assert.equal($('#arrivalWords').textContent,arrivalLines[2])
+assert(world.style.transform.includes('scale(2.04)'))
+arrivalFrame(2.2);assert(!currentVoice)
+arrivalFrame(5)
+assert(!arrivalShot&&!playSurface.inert&&!world.style.transform)
+s.arrivalPending=true;study.autoVoice=false;valley.reduced=true
+showArrival(true)
+assert(!currentVoice)
+arrivalFrame(7.5)
+assert(!world.style.transform)
+arrivalFrame(5)
+assert(!arrivalShot)
+assert(!reportBody({kind:'Idee',message:'Mein Bericht'}).includes('Beta'))
+assert(reportBody({kind:'Fehler',message:'abc',rating:'3',place:'Loch Aster',version:true}).includes('Loch Aster'))
+`,loadGame())
+console.log('First-run narration, interrupted playback, reduced motion and opt-in report fields OK')

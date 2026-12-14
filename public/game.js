@@ -37,6 +37,7 @@ const shapes={
  chair:'M6 11V5q0-2 6-2t6 2v6m-12 8v3m12-3v3M3 12a2 2 0 1 1 4 0v2h10v-2a2 2 0 1 1 4 0v7H3z',
  boat:'M2 14h20l-4 6H6zM12 14V2l7 9h-7M9 5l-5 6h5z',
  spiral:'M12 12q0-3 3-1c4 6-8 8-8 0S23 2 21 14 1 24 2 11Q3 1 15 2',
+ comment:'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h6',
  close:'M5 5l14 14m0-14L5 19',check:'M3 12l6 6L21 5'
 }
 const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+shapes[n]+'"/></svg>'
@@ -46,7 +47,7 @@ const tag=t=>'<div class="eyebrow">'+t+'</div>'
 const keepsakes=['deer','heather','fox','owl','raven','eagle','portrait','unicorn','alien','dawn','desk','circle','tower','arch','knight','box','reunion','pool','heart']
 const key='highlands.aster.1'
 function fresh(){
- return {returned:[],changes:[],thoughts:[],quietSeconds:38,home:{},place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],fitted:[],moments:[],visited:['glen'],boards:{},chair:0,rug:0,
+ return {arrivalPending:true,returned:[],changes:[],thoughts:[],quietSeconds:38,home:{},place:'glen',day:1,min:1092,sound:true,done:[],seen:[],packed:[],fitted:[],moments:[],visited:['glen'],boards:{},chair:0,rug:0,
  objects:[[33,83],[46,86],[78,80],[62,76],[40,85]],visible:[1,1,1,1,1]}
 }
 let persistent=true,loadNotice=''
@@ -148,6 +149,7 @@ function hud(){
  const obj=objective()
  $('#quest').innerHTML=tag(icon('goal')+(s.ending?'Freie Erkundung':'Aktuelles Ziel'))+(obj?obj[1]:'Erkunde das Tal')
  $('#quest').dataset.do='journal'
+ guideToRune()
 }
 const together=()=>seen('unicorn')&&seen('alien')
 let glimpse=false,glimpseTimer
@@ -156,7 +158,7 @@ function scheduleTrace(){
  const hint=traces[s.place]
  if(!hint||seen(hint[3]))return
  glimpseTimer=setTimeout(()=>{
-  if(!openingActive&&!modal.open&&!building&&!document.hidden){
+  if(!openingActive&&!arrivalShot&&!modal.open&&!building&&!document.hidden){
    glimpse=!glimpse
    const el=$('.trace')
    if(el)el.hidden=!glimpse
@@ -237,6 +239,7 @@ function resize(){
  panY=(h-innerHeight)*(indoor()?1:.43);position()
 }
 function position(){
+ guideToRune()
  world.style.left=-pan+'px'
  world.style.top=-panY+'px'
  hero.style.left=pct(x);hero.style.top=pct(y)
@@ -349,6 +352,7 @@ function update(ms){
  if(openingActive)return openingFrame(ms)
  const dt=clamp(elapsed,0,target ? .6 : .14)
  musicMix(dt);mixNature()
+ if(arrivalShot)return arrivalFrame(dt)
  if(modal.open)return
  if(!lowEffects){
   slowFrames=elapsed>.068?slowFrames+1:Math.max(0,slowFrames-1)
@@ -376,8 +380,12 @@ function update(ms){
 }
 
 // Menus, narrative and room editor
-function closePanel(){revealPoints();leaveVoice();sequence++;opened='';modal.close();attachReceipt()}
+function closePanel(){
+ if(opened==='report')$('#reportForm').reset()
+ revealPoints();leaveVoice();sequence++;opened='';modal.close();attachReceipt()
+}
 function panel(id,sub,title,body,cls=''){
+ if(opened==='report')$('#reportForm').reset()
  leaveVoice();sequence++;opened=id;releaseInput();target=null;stopMotion()
  if(['read','map','journal','write','shelf','leaflet'].includes(id))foley('page')
  if(id==='bag')foley('bag')
@@ -601,6 +609,8 @@ function command(cmd){
   if(val===s.place)return closePanel()
   return scene(val)
  }
+ if(key==='rune'&&s.place==='glen'&&!done('dawn'))return approach(runeIndex)
+ if(key==='report')return feedbackPage()
  if(key==='replay')return showOpening(true)
  if(key==='snapshots')return snapshots()
  if(key==='download')return downloadProgress()
@@ -627,7 +637,7 @@ function command(cmd){
  }
  if(key==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('Vollbild ist hier nicht verfügbar.'));return}
  if(key==='reset')return panel('reset','Neues Spiel','Von vorn beginnen?',paragraph('Dabei gehen der bisherige Spielstand und die Einrichtung verloren.')+buttons(act('menu','Abbrechen'),act('restart','Spielstand löschen')))
- if(key==='restart'){newFinds.clear();$('#bottom').classList.remove('unpacked');s=fresh();s.log=[];$('#music').muted=false;if(master)master.gain.value=.45;return scene('glen',true)}
+ if(key==='restart'){newFinds.clear();$('#bottom').classList.remove('unpacked');s=fresh();s.log=[];$('#music').muted=false;if(master)master.gain.value=.45;scene('glen',true);return showArrival(true)}
  if(key==='rest')return sleepUntilMorning()
  if(key==='picture'&&seen('portrait'))return discover('portrait')
  if(key==='close')return closePanel()
@@ -892,7 +902,12 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();finishOpening(e)}
   return
  }
- const k=e.key.toLowerCase();if(e.target.matches('textarea,input'))return;startSound()
+ if(arrivalShot){
+  if(e.key==='Escape'){e.preventDefault();finishArrival()}
+  return
+ }
+ const k=e.key.toLowerCase();if(e.target.matches('textarea,input,select'))return;startSound()
+ if(opened==='report')return
  if(photoMode){e.preventDefault();photograph(false);return}
  if(k==='escape'){
   if(!modal.open){e.preventDefault();if(building)edit(false);else menu()}

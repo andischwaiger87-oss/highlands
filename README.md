@@ -4,6 +4,12 @@ Ein deutschsprachiges Erkundungsspiel in acht Szenen. Maeve geht einem Rätsel u
 
 [Direkt spielen](https://highlands.hallo-cea.workers.dev/) · Der aktive Git-Build läuft über Cloudflare Workers. Das Verzeichnis `public` kann auch direkt über Cloudflare Pages bereitgestellt werden.
 
+## Beta 0.9.0
+
+Nach dem Film führt Maeve bei einem neuen Spiel zum Runenstein. Bei stumm durchgelaufenem Vorspann ermöglicht „Glen Aster betreten“ die Tonwiedergabe. Die Szene lässt sich mit Esc oder „Überspringen“ beenden. Im Hochformat führt der Wegweiser am rechten Rand zum Stein. Bei reduzierter Bewegung entfällt die Kamerafahrt. Vorhandene Spielstände setzen direkt nach dem Film fort.
+
+Unter „Feedback geben“ im Menü kannst du Fehler melden, Ideen beschreiben oder das Spielerlebnis bewerten. Ort und Version sind freiwillig. „Auf GitHub öffnen“ übergibt den Text an GitHub. Erst mit dem Absenden dort entsteht ein öffentlicher Eintrag. Hänge Bilder auf GitHub von Hand an. Alternativ kannst du den Text kopieren oder, wenn dein Gerät es unterstützt, mit einem selbst ausgewählten Screenshot teilen. Bitte prüfe das Bild auf persönliche Inhalte. Das Spiel hängt keine Spielstände oder Texte aus dem Schreibbuch an.
+
 ## Start
 
 Öffne public/index.html direkt oder starte im Projektordner `python3 -m http.server 8080 --directory public`. Spielstände bleiben lokal im jeweiligen Browser. Für einen stabilen Speicherort empfiehlt sich HTTP oder HTTPS.

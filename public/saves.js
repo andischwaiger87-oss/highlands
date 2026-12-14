@@ -13,6 +13,8 @@ function readProgress(raw){
   const needed={wood:'bridge',isle:'boat',cave:'spiral',summit:'door'}[v.place]
   if(needed&&!v.done.includes(needed))return null
   const state={...fresh(),place:v.place,day:v.day,min:v.min,sound:v.sound!==false,done:v.done,seen:v.seen,visited:v.visited}
+  // Legacy saves have already arrived, even when still in the valley.
+  state.arrivalPending=v.arrivalPending===true&&v.place==='glen'&&!v.done.length&&!v.seen.length
   if(v.moments!==undefined){
    if(!ids(v.moments,moments)||!v.moments.every(id=>state.visited.includes(id)))return null
    state.moments=v.moments
